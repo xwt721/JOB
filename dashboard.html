@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>流量控制器模拟器 - 固定阀门开度与趋势观察</title>
+
+    <!-- 引入Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- 引入ECharts图表库 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <!-- 引入FontAwesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --primary-color: #1890ff;
+            --success-color: #52c41a;
+            --warning-color: #fa8c16;
+            --error-color: #ff4d4f;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%);
+            color: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3);
+        }
+
+        .status-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            height: 100%;
+        }
+
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .flow-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .valve-position {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        .status-normal { color: var(--success-color); }
+        .status-warning { color: var(--warning-color); }
+        .status-error { color: var(--error-color); }
+
+        .chart-container {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            height: 500px;
+        }
+
+        .control-btn {
+            margin: 5px;
+            min-width: 120px;
+        }
+
+        .pid-param-input {
+            max-width: 120px;
+        }
+
+        .param-value {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .process-model {
+            background: #f8f9fa;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .slider-container {
+            margin: 10px 0;
+        }
+
+        .slider-value {
+            font-weight: bold;
+            color: var(--primary-color);
+            min-width: 50px;
+            text-align: right;
+        }
+
+        .controller-output {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .valve-control-panel {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .valve-indicator {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%);
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .valve-status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-open { background-color: #52c41a; }
+        .status-closed { background-color: #ff4d4f; }
+        .status-stable { background-color: #1890ff; }
+
+        .control-mode-indicator {
+            font-size: 0.9rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .experiment-badge {
+            font-size: 0.75rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .flow-value { font-size: 2rem; }
+            .control-btn { min-width: 100%; }
+            .valve-indicator { width: 80px; height: 80px; font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主仪表盘容器 -->
+    <div class="container-fluid">
+        <!-- 顶部标题栏 -->
+        <div class="dashboard-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-cogs me-2"></i>流量控制器模拟器</h1>
+                    <p class="mb-0">固定阀门开度模式 - 观察流量变化趋势</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-inline-block bg-white text-dark px-3 py-2 rounded">
+                        <i class="fas fa-clock me-1"></i>
+                        <span id="current-time">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统状态行 -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="status-card">
+                    <h5><i class="fas fa-bullseye me-2"></i>设定值 (SP)</h5>
+                    <div class="flow-value" id="setpoint-value">12000</div>
+                    <div class="text-center">
+                        <span id="setpoint-unit">m³/h</span>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" class="form-range" id="setpoint-slider" min="5000" max="20000" step="100" value="12000">
+                        <div class="d-flex justify-content-between">
+                            <small>5000</small>
+                            <small class="slider-value" id="setpoint-display">12000</small>
+                            <small>20000</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="status-card">
+                    <h5><i class="fas fa-tachometer-alt me-2"></i>过程值 (PV)</h5>
+                    <div class="flow-value" id="process-value">12000</div>
+                    <div class="text-center">
+                        <span class="badge bg-success" id="pv-status">稳定</span>
+                        <span class="ms-2" id="pv-unit">m³/h</span>
+                    </div>
+                    <div class="progress mt-3" style="height: 20px;">
+                        <div id="pv-progress" class="progress-bar" role="progressbar" style="width: 60%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="status-card">
+                    <h5><i class="fas fa-toggle-on me-2"></i>阀门开度</h5>
+                    <div class="valve-indicator" id="valve-indicator">
+                        50%
+                    </div>
+                    <div class="text-center">
+                        <span class="badge" id="valve-status">
+                            <span class="valve-status-dot status-stable"></span>已锁定
+                        </span>
+                        <span class="ms-2" id="valve-position-unit">开度</span>
+                    </div>
+                    <div class="progress mt-3" style="height: 20px;">
+                        <div id="valve-progress" class="progress-bar bg-success" role="progressbar" style="width: 50%"></div>
+                    </div>
+                    <div class="text-center mt-2">
+                        <span class="control-mode-indicator bg-primary text-white" id="valve-mode-indicator">手动控制</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 趋势观察实验 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="status-card">
+                    <h5><i class="fas fa-chart-line me-2"></i>趋势观察实验 <span class="badge bg-info experiment-badge">推荐</span></h5>
+                    <div class="row mt-3">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="trend-type" class="form-label">趋势类型：</label>
+                                <select class="form-select" id="trend-type">
+                                    <option value="step">阶跃响应（阀门突变）</option>
+                                    <option value="ramp">斜坡响应（阀门渐变）</option>
+                                    <option value="sinusoidal">正弦波动（周期性）</option>
+                                    <option value="random">随机波动</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="trend-duration" class="form-label">持续时间：<span id="trend-duration-value">30</span> 秒</label>
+                                <input type="range" class="form-range" id="trend-duration" min="10" max="120" step="5" value="30">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="trend-amplitude" class="form-label">变化幅度：<span id="trend-amplitude-value">20</span>%</label>
+                                <input type="range" class="form-range" id="trend-amplitude" min="5" max="50" step="5" value="20">
+                            </div>
+                            <div class="mb-3">
+                                <label for="trend-start-valve" class="form-label">起始阀门开度：<span id="trend-start-valve-value">50</span>%</label>
+                                <input type="range" class="form-range" id="trend-start-valve" min="0" max="100" step="5" value="50">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary btn-lg" id="start-trend-experiment">
+                                    <i class="fas fa-play me-1"></i>开始趋势实验
+                                </button>
+                                <button class="btn btn-outline-danger" id="stop-trend-experiment">
+                                    <i class="fas fa-stop me-1"></i>停止实验
+                                </button>
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" id="auto-reset-chart" checked>
+                                    <label class="form-check-label" for="auto-reset-chart">
+                                        <small>实验前自动清空图表</small>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 阀门控制面板 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="status-card">
+                    <h5><i class="fas fa-gamepad me-2"></i>阀门控制面板 - 固定开度模式</h5>
+                    <div class="valve-control-panel">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="valve-position-slider" class="form-label">
+                                        阀门开度设置: <span class="param-value" id="valve-position-value">50%</span>
+                                    </label>
+                                    <input type="range" class="form-range" id="valve-position-slider" min="0" max="100" step="1" value="50">
+                                    <div class="d-flex justify-content-between">
+                                        <small>0% (关)</small>
+                                        <small>100% (开)</small>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-danger flex-fill" id="valve-close-btn">
+                                                <i class="fas fa-times-circle me-1"></i>全关 (0%)
+                                            </button>
+                                        </div>
+                                        <div class="btn-group d-flex">
+                                            <button class="btn btn-outline-warning flex-fill" id="valve-decrease-5-btn">
+                                                <i class="fas fa-minus-circle me-1"></i>-5%
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-success flex-fill" id="valve-open-btn">
+                                                <i class="fas fa-check-circle me-1"></i>全开 (100%)
+                                            </button>
+                                        </div>
+                                        <div class="btn-group d-flex">
+                                            <button class="btn btn-outline-primary flex-fill" id="valve-increase-5-btn">
+                                                <i class="fas fa-plus-circle me-1"></i>+5%
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-secondary flex-fill" id="valve-25-btn">
+                                                <i class="fas fa-tint me-1"></i>25%
+                                            </button>
+                                        </div>
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-secondary flex-fill" id="valve-50-btn">
+                                                <i class="fas fa-tint me-1"></i>50%
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-secondary flex-fill" id="valve-75-btn">
+                                                <i class="fas fa-tint me-1"></i>75%
+                                            </button>
+                                        </div>
+                                        <div class="btn-group d-flex mb-2">
+                                            <button class="btn btn-outline-secondary flex-fill" id="valve-custom-btn">
+                                                <i class="fas fa-edit me-1"></i>自定义
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="input-group mt-2">
+                                    <span class="input-group-text">直接输入</span>
+                                    <input type="number" class="form-control" id="valve-custom-input" min="0" max="100" value="50">
+                                    <button class="btn btn-outline-primary" id="valve-custom-set-btn">
+                                        <i class="fas fa-check me-1"></i>设置
+                                    </button>
+                                </div>
+
+                                <div class="form-check form-switch mt-3">
+                                    <input class="form-check-input" type="checkbox" id="valve-lock-switch" checked>
+                                    <label class="form-check-label" for="valve-lock-switch">
+                                        <strong><i class="fas fa-lock me-1"></i>锁定阀门开度</strong>
+                                    </label>
+                                    <div class="form-text">锁定后，阀门开度将完全由您手动控制，不会自动变化</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="row">
+                                    <div class="col-12">
+                                        <h6><i class="fas fa-bolt me-2"></i>快速过程响应设置</h6>
+                                        <div class="btn-group w-100 mb-2">
+                                            <button class="btn btn-outline-info btn-sm" id="fast-response-btn">
+                                                快响应 (τ=2s)
+                                            </button>
+                                            <button class="btn btn-outline-info btn-sm" id="normal-response-btn">
+                                                正常 (τ=5s)
+                                            </button>
+                                            <button class="btn btn-outline-info btn-sm" id="slow-response-btn">
+                                                慢响应 (τ=10s)
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <h6 class="mt-3"><i class="fas fa-random me-2"></i>阀门特性</h6>
+                                        <div class="btn-group w-100 mb-2">
+                                            <button class="btn btn-outline-secondary btn-sm" id="linear-valve-btn">
+                                                线性
+                                            </button>
+                                            <button class="btn btn-outline-secondary btn-sm" id="equal-percentage-btn">
+                                                等百分比
+                                            </button>
+                                            <button class="btn btn-outline-secondary btn-sm" id="quick-opening-btn">
+                                                快开
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 流量监控图表 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="chart-container">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>流量与阀门开度曲线</h5>
+                        <div>
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary" id="toggle-sp">
+                                    <i class="fas fa-eye me-1"></i>SP
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" id="toggle-valve">
+                                    <i class="fas fa-eye me-1"></i>阀门
+                                </button>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger ms-1" id="clear-chart">
+                                <i class="fas fa-trash-alt me-1"></i>清空
+                            </button>
+                        </div>
+                    </div>
+                    <div id="flow-chart" style="width: 100%; height: 400px;"></div>
+                    <div class="text-center mt-2">
+                        <small class="text-muted">
+                            <span class="text-success">●</span> 设定值(SP) |
+                            <span class="text-primary">●</span> 过程值(PV) |
+                            <span class="text-purple">●</span> 阀门开度
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 过程模型参数控制 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="status-card">
+                    <h5><i class="fas fa-sliders-h me-2"></i>过程模型参数（影响流量响应特性）</h5>
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="process-gain" class="form-label">
+                                    过程增益: <span class="param-value" id="process-gain-value">1.0</span>
+                                </label>
+                                <input type="range" class="form-range" id="process-gain" min="0.5" max="2.0" step="0.1" value="1.0">
+                                <div class="d-flex justify-content-between">
+                                    <small>0.5</small>
+                                    <small>2.0</small>
+                                </div>
+                                <div class="form-text">阀门开度100%时的最大流量比例</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="time-constant" class="form-label">
+                                    时间常数: <span class="param-value" id="time-constant-value">5.0</span> s
+                                </label>
+                                <input type="range" class="form-range" id="time-constant" min="1" max="20" step="0.5" value="5.0">
+                                <div class="d-flex justify-content-between">
+                                    <small>1</small>
+                                    <small>20</small>
+                                </div>
+                                <div class="form-text">响应速度，值越大响应越慢</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="process-deadtime" class="form-label">
+                                    纯滞后: <span class="param-value" id="process-deadtime-value">1.0</span> s
+                                </label>
+                                <input type="range" class="form-range" id="process-deadtime" min="0" max="5" step="0.5" value="1.0">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small>5</small>
+                                </div>
+                                <div class="form-text">阀门动作到流量开始变化的时间</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="noise-level" class="form-label">
+                                    噪声水平: <span class="param-value" id="noise-level-value">0.5</span>%
+                                </label>
+                                <input type="range" class="form-range" id="noise-level" min="0" max="5" step="0.1" value="0.5">
+                                <div class="d-flex justify-content-between">
+                                    <small>0</small>
+                                    <small>5</small>
+                                </div>
+                                <div class="form-text">流量测量值的随机波动</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <div class="btn-toolbar">
+                                <div class="btn-group me-2">
+                                    <button class="btn btn-success control-btn" id="start-simulation">
+                                        <i class="fas fa-play me-1"></i>开始模拟
+                                    </button>
+                                    <button class="btn btn-danger control-btn" id="stop-simulation" disabled>
+                                        <i class="fas fa-stop me-1"></i>停止模拟
+                                    </button>
+                                </div>
+
+                                <div class="btn-group me-2">
+                                    <button class="btn btn-outline-primary" id="reset-simulation">
+                                        <i class="fas fa-redo me-1"></i>重置模拟
+                                    </button>
+                                </div>
+
+                                <div class="btn-group">
+                                    <button class="btn btn-outline-warning" id="add-disturbance">
+                                        <i class="fas fa-bolt me-1"></i>添加干扰
+                                    </button>
+                                    <button class="btn btn-outline-info" id="add-setpoint-change">
+                                        <i class="fas fa-random me-1"></i>设定值阶跃
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息与工具 -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="status-card">
+                    <h5><i class="fas fa-info-circle me-2"></i>系统信息与性能指标</h5>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <p><strong>运行状态:</strong> <span id="simulation-status" class="badge bg-secondary">已停止</span></p>
+                            <p><strong>运行时间:</strong> <span id="simulation-uptime">00:00:00</span></p>
+                            <p><strong>当前阀门开度:</strong> <span id="current-valve-position">50%</span></p>
+                            <p><strong>当前流量:</strong> <span id="current-flow-display">12000</span> m³/h</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>数据点数:</strong> <span id="data-points">0</span></p>
+                            <p><strong>阀门锁定状态:</strong> <span id="valve-lock-status" class="badge bg-success">已锁定</span></p>
+                            <p><strong>阀门特性:</strong> <span id="valve-characteristic">线性</span></p>
+                            <p><strong>过程响应速度:</strong> <span id="response-speed">中等</span></p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6><i class="fas fa-chart-bar me-2"></i>流量性能指标</h6>
+                            <div class="row">
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">稳态误差</small>
+                                    <div class="h5" id="steady-state-error">0.0%</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">响应时间</small>
+                                    <div class="h5" id="response-time">0.0 s</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">流量波动</small>
+                                    <div class="h5" id="flow-fluctuation">0.0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="status-card">
+                    <h5><i class="fas fa-tools me-2"></i>工具与操作</h5>
+                    <div class="mt-3">
+                        <button class="btn btn-outline-primary w-100 mb-2" id="export-data">
+                            <i class="fas fa-file-csv me-1"></i>导出CSV数据
+                        </button>
+                        <button class="btn btn-outline-secondary w-100 mb-2" id="save-settings">
+                            <i class="fas fa-save me-1"></i>保存当前设置
+                        </button>
+                        <button class="btn btn-outline-info w-100 mb-2" id="load-settings">
+                            <i class="fas fa-folder-open me-1"></i>加载设置
+                        </button>
+                        <button class="btn btn-outline-warning w-100" id="help-btn">
+                            <i class="fas fa-question-circle me-1"></i>使用帮助
+                        </button>
+                    </div>
+
+                    <div class="mt-4">
+                        <h6><i class="fas fa-calculator me-2"></i>流量估算器</h6>
+                        <div class="input-group mt-2">
+                            <span class="input-group-text">阀门开度</span>
+                            <input type="number" class="form-control" id="estimate-valve-input" value="50" min="0" max="100">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <button class="btn btn-outline-secondary w-100 mt-2" id="estimate-flow-btn">
+                            <i class="fas fa-calculator me-1"></i>估算稳态流量
+                        </button>
+                        <div class="mt-2">
+                            <small class="text-muted">估算结果: <span id="estimated-flow">12000</span> m³/h</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript代码 -->
+    <script>
+        // 系统状态变量
+        const systemState = {
+            isRunning: false,
+            isValveLocked: true, // 阀门锁定状态
+            isTrendExperimentRunning: false, // 趋势实验是否运行中
+            setpoint: 12000, // 设定值 (m³/h)
+            processValue: 12000, // 过程值 (m³/h)
+            valvePosition: 50, // 阀门开度 (%)
+
+            // 过程模型参数
+            processGain: 200, // 过程增益 (流量/阀门开度)
+            timeConstant: 5.0, // 时间常数 (s)
+            processDeadTime: 1.0, // 纯滞后 (s)
+            noiseLevel: 0.5, // 噪声水平 (%)
+
+            // 阀门特性
+            valveType: 'linear', // 阀门类型: linear, equal_percentage, quick_opening
+
+            // 性能指标
+            performance: {
+                steadyStateError: 0,
+                responseTime: 0,
+                flowFluctuation: 0,
+                lastSetpointChange: 0
+            },
+
+            // 数据历史
+            history: {
+                time: [],
+                setpoint: [],
+                processValue: [],
+                valvePosition: []
+            },
+
+            // 趋势实验相关
+            trendExperiment: {
+                interval: null,
+                startTime: 0,
+                type: 'step',
+                duration: 30,
+                amplitude: 20,
+                startValve: 50
+            },
+
+            // 计时
+            startTime: new Date(),
+            lastValveChange: null,
+            simulationTime: 0,
+            updateInterval: null
+        };
+
+        // 过程模型类（一阶惯性加纯滞后）
+        class SimpleProcessModel {
+            constructor(gain, timeConstant, deadTime, noiseLevel) {
+                this.gain = gain;
+                this.timeConstant = timeConstant;
+                this.deadTime = deadTime;
+                this.noiseLevel = noiseLevel / 100;
+
+                this.previousValue = 0;
+                this.deadTimeBuffer = [];
+                this.updateBufferSize();
+            }
+
+            updateBufferSize() {
+                this.bufferSize = Math.max(1, Math.floor(this.deadTime / 0.1));
+                while (this.deadTimeBuffer.length > this.bufferSize) {
+                    this.deadTimeBuffer.shift();
+                }
+                while (this.deadTimeBuffer.length < this.bufferSize) {
+                    this.deadTimeBuffer.push(0);
+                }
+            }
+
+            // 计算过程输出（核心函数）
+            calculate(valvePosition, sampleTime) {
+                // 1. 阀门开度转换为相对流量（根据阀门特性）
+                let flowFromValve = 0;
+                const normalizedPos = valvePosition / 100;
+
+                switch(systemState.valveType) {
+                    case 'linear':  // 线性特性
+                        flowFromValve = normalizedPos * 100;
+                        break;
+                    case 'equal_percentage':  // 等百分比特性
+                        flowFromValve = Math.pow(10, (normalizedPos - 0.5) * 4) / 100 * 100;
+                        break;
+                    case 'quick_opening':  // 快开特性
+                        flowFromValve = normalizedPos < 0.2 ? normalizedPos * 300 : 60 + (normalizedPos - 0.2) * 50;
+                        break;
+                }
+
+                // 限制在0-100%范围内
+                flowFromValve = Math.max(0, Math.min(100, flowFromValve));
+
+                // 2. 一阶惯性环节（模拟动态响应）
+                // 公式：y(k) = y(k-1) + (K*u - y(k-1)) * (1 - exp(-T/tau))
+                const alpha = 1 - Math.exp(-sampleTime / this.timeConstant);
+                const processValue = this.previousValue +
+                    (this.gain * flowFromValve - this.previousValue) * alpha;
+
+                // 3. 添加测量噪声
+                const noise = (Math.random() - 0.5) * 2 * this.noiseLevel * this.gain * 100;
+                const noisyValue = processValue + noise;
+
+                // 4. 纯滞后处理（传输延迟）
+                this.deadTimeBuffer.push(noisyValue);
+                const delayedValue = this.deadTimeBuffer.shift() || noisyValue;
+
+                // 5. 保存当前值用于下次计算
+                this.previousValue = processValue;
+
+                return delayedValue;
+            }
+
+            // 设置参数
+            setParameters(gain, timeConstant, deadTime, noiseLevel) {
+                this.gain = gain;
+                this.timeConstant = timeConstant;
+                this.deadTime = deadTime;
+                this.noiseLevel = noiseLevel / 100;
+                this.updateBufferSize();
+            }
+
+            // 重置模型
+            reset() {
+                this.previousValue = 0;
+                this.deadTimeBuffer = Array(this.bufferSize).fill(0);
+            }
+
+            // 估算稳态流量（不考虑动态，只考虑稳态）
+            estimateFlow(valvePosition) {
+                const normalizedPos = valvePosition / 100;
+                let flowFromValve = 0;
+
+                switch(systemState.valveType) {
+                    case 'linear':
+                        flowFromValve = normalizedPos * 100;
+                        break;
+                    case 'equal_percentage':
+                        flowFromValve = Math.pow(10, (normalizedPos - 0.5) * 4) / 100 * 100;
+                        break;
+                    case 'quick_opening':
+                        flowFromValve = normalizedPos < 0.2 ? normalizedPos * 300 : 60 + (normalizedPos - 0.2) * 50;
+                        break;
+                }
+
+                return this.gain * flowFromValve;
+            }
+        }
+
+        // 创建过程模型
+        const processModel = new SimpleProcessModel(
+            systemState.processGain,
+            systemState.timeConstant,
+            systemState.processDeadTime,
+            systemState.noiseLevel
+        );
+
+        // 初始化ECharts图表
+        let flowChart = null;
+
+        function initChart() {
+            const chartDom = document.getElementById('flow-chart');
+            flowChart = echarts.init(chartDom);
+
+            const option = {
+                title: {
+                    text: '流量与阀门开度曲线',
+                    left: 'center',
+                    textStyle: {
+                        fontSize: 16,
+                        fontWeight: 'normal'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = `<div style="font-size: 14px;">`;
+                        result += `<div><strong>时间:</strong> ${params[0].axisValue.toFixed(1)} s</div>`;
+
+                        params.forEach(param => {
+                            const unit = param.seriesName === '设定值 (SP)' ? ' m³/h' :
+                                        param.seriesName === '过程值 (PV)' ? ' m³/h' :
+                                        param.seriesName === '阀门开度' ? ' %' : '';
+                            const color = param.color;
+                            result += `<div>
+                                <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:5px;"></span>
+                                <strong>${param.seriesName}:</strong> ${param.value[1].toFixed(1)}${unit}
+                            </div>`;
+                        });
+
+                        result += `</div>`;
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['设定值 (SP)', '过程值 (PV)', '阀门开度'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '10%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '时间 (s)',
+                    nameLocation: 'middle',
+                    nameGap: 25,
+                    min: 0,
+                    max: 60,
+                    axisLine: {
+                        show: true
+                    },
+                    axisLabel: {
+                        show: true
+                    }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '流量 (m³/h)',
+                        min: 0,
+                        max: 20000,
+                        splitLine: {
+                            show: true
+                        },
+                        axisLine: {
+                            show: true
+                        },
+                        axisLabel: {
+                            show: true,
+                            formatter: function(value) {
+                                return value.toFixed(0);
+                            }
+                        }
+                    },
+                    {
+                        type: 'value',
+                        name: '开度 (%)',
+                        min: 0,
+                        max: 100,
+                        splitLine: {
+                            show: false
+                        },
+                        axisLine: {
+                            show: true
+                        },
+                        axisLabel: {
+                            show: true,
+                            formatter: function(value) {
+                                return value.toFixed(0);
+                            }
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: '设定值 (SP)',
+                        type: 'line',
+                        data: [],
+                        smooth: true,
+                        lineStyle: {
+                            width: 2,
+                            color: '#52c41a'
+                        },
+                        itemStyle: {
+                            color: '#52c41a'
+                        },
+                        showSymbol: false
+                    },
+                    {
+                        name: '过程值 (PV)',
+                        type: 'line',
+                        data: [],
+                        smooth: true,
+                        lineStyle: {
+                            width: 3,
+                            color: '#1890ff'
+                        },
+                        itemStyle: {
+                            color: '#1890ff'
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(24, 144, 255, 0.3)' },
+                                { offset: 1, color: 'rgba(24, 144, 255, 0.05)' }
+                            ])
+                        },
+                        showSymbol: false
+                    },
+                    {
+                        name: '阀门开度',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: [],
+                        smooth: true,
+                        lineStyle: {
+                            width: 2,
+                            color: '#722ed1'
+                        },
+                        itemStyle: {
+                            color: '#722ed1'
+                        },
+                        showSymbol: false
+                    }
+                ],
+                dataZoom: [{
+                    type: 'inside',
+                    xAxisIndex: 0,
+                    start: 0,
+                    end: 100
+                }]
+            };
+
+            flowChart.setOption(option);
+
+            // 添加窗口大小调整监听
+            window.addEventListener('resize', function() {
+                flowChart.resize();
+            });
+        }
+
+        // 模拟循环
+        function simulate() {
+            if (!systemState.isRunning) return;
+
+            // 更新仿真时间
+            systemState.simulationTime += 0.1; // 固定采样时间0.1秒
+
+            // 计算过程响应（基于当前阀门开度）
+            systemState.processValue = processModel.calculate(
+                systemState.valvePosition,
+                0.1 // 采样时间
+            );
+
+            // 如果趋势实验正在运行，计算新的阀门开度
+            if (systemState.isTrendExperimentRunning) {
+                updateTrendExperiment();
+            }
+
+            // 更新显示
+            updateDashboard();
+            updateChart();
+
+            // 限制仿真时间范围
+            if (systemState.simulationTime > 120) {
+                systemState.simulationTime = 0;
+                systemState.history = {
+                    time: [],
+                    setpoint: [],
+                    processValue: [],
+                    valvePosition: []
+                };
+            }
+        }
+
+        // 更新趋势实验
+        function updateTrendExperiment() {
+            const elapsedTime = systemState.simulationTime - systemState.trendExperiment.startTime;
+
+            if (elapsedTime > systemState.trendExperiment.duration) {
+                stopTrendExperiment();
+                return;
+            }
+
+            const progress = elapsedTime / systemState.trendExperiment.duration;
+            const amplitude = systemState.trendExperiment.amplitude;
+            const startValve = systemState.trendExperiment.startValve;
+
+            let newValvePosition = startValve;
+
+            switch(systemState.trendExperiment.type) {
+                case 'step':
+                    // 阶跃响应：中间时刻突变
+                    if (elapsedTime < systemState.trendExperiment.duration / 2) {
+                        newValvePosition = startValve + amplitude;
+                    } else {
+                        newValvePosition = startValve;
+                    }
+                    break;
+
+                case 'ramp':
+                    // 斜坡响应：线性变化
+                    if (elapsedTime < systemState.trendExperiment.duration / 2) {
+                        newValvePosition = startValve + amplitude * (elapsedTime / (systemState.trendExperiment.duration / 2));
+                    } else {
+                        newValvePosition = startValve + amplitude * (1 - (elapsedTime - systemState.trendExperiment.duration / 2) / (systemState.trendExperiment.duration / 2));
+                    }
+                    break;
+
+                case 'sinusoidal':
+                    // 正弦波动
+                    newValvePosition = startValve + amplitude * Math.sin(elapsedTime * 2 * Math.PI / (systemState.trendExperiment.duration / 2));
+                    break;
+
+                case 'random':
+                    // 随机波动
+                    newValvePosition = startValve + (Math.random() - 0.5) * 2 * amplitude;
+                    break;
+            }
+
+            // 限制在0-100%范围内
+            newValvePosition = Math.max(0, Math.min(100, newValvePosition));
+
+            // 更新阀门开度
+            systemState.valvePosition = newValvePosition;
+
+            // 更新显示
+            document.getElementById('valve-position-slider').value = newValvePosition;
+            document.getElementById('valve-position-value').textContent = newValvePosition.toFixed(0) + '%';
+            document.getElementById('valve-indicator').textContent = newValvePosition.toFixed(0) + '%';
+        }
+
+        // 开始趋势实验
+        function startTrendExperiment() {
+            if (systemState.isTrendExperimentRunning) {
+                stopTrendExperiment();
+            }
+
+            systemState.isTrendExperimentRunning = true;
+            systemState.trendExperiment.startTime = systemState.simulationTime;
+            systemState.trendExperiment.type = document.getElementById('trend-type').value;
+            systemState.trendExperiment.duration = parseInt(document.getElementById('trend-duration').value);
+            systemState.trendExperiment.amplitude = parseInt(document.getElementById('trend-amplitude').value);
+            systemState.trendExperiment.startValve = parseInt(document.getElementById('trend-start-valve').value);
+
+            // 设置起始阀门开度
+            systemState.valvePosition = systemState.trendExperiment.startValve;
+
+            // 更新显示
+            document.getElementById('valve-position-slider').value = systemState.trendExperiment.startValve;
+            document.getElementById('valve-position-value').textContent = systemState.trendExperiment.startValve + '%';
+            document.getElementById('valve-indicator').textContent = systemState.trendExperiment.startValve + '%';
+
+            // 如果勾选了自动清空图表
+            if (document.getElementById('auto-reset-chart').checked) {
+                systemState.history = {
+                    time: [],
+                    setpoint: [],
+                    processValue: [],
+                    valvePosition: []
+                };
+                systemState.simulationTime = 0;
+
+                flowChart.setOption({
+                    series: [
+                        { data: [] },
+                        { data: [] },
+                        { data: [] }
+                    ]
+                });
+            }
+
+            // 确保模拟正在运行
+            if (!systemState.isRunning) {
+                document.getElementById('start-simulation').click();
+            }
+
+            showNotification(`趋势实验已开始：${getTrendTypeName(systemState.trendExperiment.type)}，持续${systemState.trendExperiment.duration}秒`, 'info');
+        }
+
+        // 停止趋势实验
+        function stopTrendExperiment() {
+            systemState.isTrendExperimentRunning = false;
+            showNotification('趋势实验已停止', 'info');
+        }
+
+        // 获取趋势类型名称
+        function getTrendTypeName(type) {
+            const names = {
+                'step': '阶跃响应',
+                'ramp': '斜坡响应',
+                'sinusoidal': '正弦波动',
+                'random': '随机波动'
+            };
+            return names[type] || type;
+        }
+
+        // 设置阀门开度
+        function setValvePosition(position, source = '手动') {
+            // 如果趋势实验正在运行，先停止
+            if (systemState.isTrendExperimentRunning) {
+                stopTrendExperiment();
+            }
+
+            const newPosition = Math.max(0, Math.min(100, position));
+            systemState.valvePosition = newPosition;
+            systemState.lastValveChange = new Date();
+
+            // 更新显示
+            document.getElementById('valve-position-slider').value = newPosition;
+            document.getElementById('valve-position-value').textContent = newPosition.toFixed(0) + '%';
+            document.getElementById('valve-indicator').textContent = newPosition.toFixed(0) + '%';
+            document.getElementById('current-valve-position').textContent = newPosition.toFixed(1) + '%';
+
+            // 更新阀门进度条
+            const valveProgressBar = document.getElementById('valve-progress');
+            valveProgressBar.style.width = `${newPosition}%`;
+
+            // 估算流量
+            estimateFlow(newPosition);
+
+            // 如果模拟正在运行，显示通知
+            if (systemState.isRunning) {
+                showNotification(`阀门开度已设置为${newPosition.toFixed(1)}% (${source})`, 'info');
+            }
+        }
+
+        // 估算流量
+        function estimateFlow(valvePosition) {
+            const estimatedFlow = processModel.estimateFlow(valvePosition);
+            document.getElementById('estimated-flow').textContent = Math.round(estimatedFlow);
+        }
+
+        // 更新性能指标
+        function updatePerformanceMetrics() {
+            const error = systemState.setpoint - systemState.processValue;
+            const errorPercentage = (Math.abs(error) / systemState.setpoint) * 100;
+
+            // 更新稳态误差
+            systemState.performance.steadyStateError = errorPercentage;
+
+            // 计算响应时间（如果最近有阀门变化）
+            if (systemState.performance.lastSetpointChange > 0 &&
+                systemState.simulationTime - systemState.performance.lastSetpointChange < 30) {
+
+                if (errorPercentage < 5 && systemState.performance.responseTime === 0) {
+                    systemState.performance.responseTime = systemState.simulationTime - systemState.performance.lastSetpointChange;
+                }
+            }
+
+            // 计算流量波动（最近10个点的标准差）
+            const recentFlows = systemState.history.processValue.slice(-10);
+            if (recentFlows.length >= 5) {
+                const avg = recentFlows.reduce((a, b) => a + b, 0) / recentFlows.length;
+                const variance = recentFlows.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / recentFlows.length;
+                systemState.performance.flowFluctuation = Math.sqrt(variance) / avg * 100;
+            }
+
+            // 更新显示
+            document.getElementById('steady-state-error').textContent =
+                errorPercentage.toFixed(1) + '%';
+            document.getElementById('response-time').textContent =
+                systemState.performance.responseTime.toFixed(1) + ' s';
+            document.getElementById('flow-fluctuation').textContent =
+                systemState.performance.flowFluctuation.toFixed(1) + '%';
+        }
+
+        // 更新仪表盘显示
+        function updateDashboard() {
+            // 更新设定值显示
+            document.getElementById('setpoint-value').textContent = Math.round(systemState.setpoint);
+            document.getElementById('setpoint-display').textContent = Math.round(systemState.setpoint);
+
+            // 更新过程值显示
+            const pv = Math.round(systemState.processValue);
+            document.getElementById('process-value').textContent = pv;
+            document.getElementById('current-flow-display').textContent = pv;
+
+            // 更新过程值状态
+            const error = Math.abs(systemState.setpoint - systemState.processValue);
+            const errorPercentage = (error / systemState.setpoint) * 100;
+
+            let pvStatus = '稳定';
+            let pvStatusClass = 'bg-success';
+
+            if (errorPercentage > 10) {
+                pvStatus = '偏离大';
+                pvStatusClass = 'bg-danger';
+            } else if (errorPercentage > 5) {
+                pvStatus = '偏离中';
+                pvStatusClass = 'bg-warning';
+            } else if (errorPercentage > 2) {
+                pvStatus = '偏离小';
+                pvStatusClass = 'bg-info';
+            }
+
+            document.getElementById('pv-status').textContent = pvStatus;
+            document.getElementById('pv-status').className = `badge ${pvStatusClass}`;
+
+            // 更新过程值进度条
+            const pvPercentage = (pv / 20000) * 100;
+            const pvProgressBar = document.getElementById('pv-progress');
+            pvProgressBar.style.width = `${pvPercentage}%`;
+
+            if (errorPercentage > 10) {
+                pvProgressBar.className = 'progress-bar bg-danger';
+            } else if (errorPercentage > 5) {
+                pvProgressBar.className = 'progress-bar bg-warning';
+            } else {
+                pvProgressBar.className = 'progress-bar bg-success';
+            }
+
+            // 更新阀门状态
+            const valveStatusElem = document.getElementById('valve-status');
+            const valveDot = valveStatusElem.querySelector('.valve-status-dot');
+
+            if (systemState.isTrendExperimentRunning) {
+                valveDot.className = 'valve-status-dot status-open';
+                valveStatusElem.innerHTML = '<span class="valve-status-dot status-open"></span>实验中';
+                valveStatusElem.className = 'badge bg-info';
+
+                document.getElementById('valve-mode-indicator').textContent = '趋势实验';
+                document.getElementById('valve-mode-indicator').className = 'control-mode-indicator bg-info text-white';
+            } else if (systemState.isValveLocked) {
+                valveDot.className = 'valve-status-dot status-stable';
+                valveStatusElem.innerHTML = '<span class="valve-status-dot status-stable"></span>已锁定';
+                valveStatusElem.className = 'badge bg-success';
+
+                document.getElementById('valve-mode-indicator').textContent = '手动控制';
+                document.getElementById('valve-mode-indicator').className = 'control-mode-indicator bg-primary text-white';
+            } else {
+                valveDot.className = 'valve-status-dot status-open';
+                valveStatusElem.innerHTML = '<span class="valve-status-dot status-open"></span>可调节';
+                valveStatusElem.className = 'badge bg-warning';
+
+                document.getElementById('valve-mode-indicator').textContent = '可调节';
+                document.getElementById('valve-mode-indicator').className = 'control-mode-indicator bg-warning text-dark';
+            }
+
+            // 更新阀门锁定状态
+            document.getElementById('valve-lock-status').textContent =
+                systemState.isValveLocked ? '已锁定' : '未锁定';
+            document.getElementById('valve-lock-status').className =
+                systemState.isValveLocked ? 'badge bg-success' : 'badge bg-warning';
+
+            // 更新阀门特性显示
+            const valveCharNames = {
+                'linear': '线性',
+                'equal_percentage': '等百分比',
+                'quick_opening': '快开'
+            };
+            document.getElementById('valve-characteristic').textContent =
+                valveCharNames[systemState.valveType] || systemState.valveType;
+
+            // 更新响应速度显示
+            let responseSpeed = '中等';
+            if (systemState.timeConstant < 3) responseSpeed = '快速';
+            if (systemState.timeConstant > 8) responseSpeed = '缓慢';
+            document.getElementById('response-speed').textContent = responseSpeed;
+
+            // 更新运行时间
+            const now = new Date();
+            const uptime = Math.floor((now - systemState.startTime) / 1000);
+            const hours = Math.floor(uptime / 3600).toString().padStart(2, '0');
+            const minutes = Math.floor((uptime % 3600) / 60).toString().padStart(2, '0');
+            const seconds = (uptime % 60).toString().padStart(2, '0');
+            document.getElementById('simulation-uptime').textContent = `${hours}:${minutes}:${seconds}`;
+
+            // 更新数据点数
+            document.getElementById('data-points').textContent = systemState.history.time.length;
+
+            // 更新运行状态
+            document.getElementById('simulation-status').textContent =
+                systemState.isRunning ? '运行中' : '已停止';
+            document.getElementById('simulation-status').className =
+                systemState.isRunning ? 'badge bg-success' : 'badge bg-secondary';
+
+            // 更新性能指标
+            updatePerformanceMetrics();
+        }
+
+        // 更新图表数据
+        function updateChart() {
+            // 添加到历史数据
+            systemState.history.time.push(systemState.simulationTime);
+            systemState.history.setpoint.push(systemState.setpoint);
+            systemState.history.processValue.push(systemState.processValue);
+            systemState.history.valvePosition.push(systemState.valvePosition);
+
+            // 限制历史数据长度
+            const maxPoints = 600;
+            if (systemState.history.time.length > maxPoints) {
+                systemState.history.time = systemState.history.time.slice(-maxPoints);
+                systemState.history.setpoint = systemState.history.setpoint.slice(-maxPoints);
+                systemState.history.processValue = systemState.history.processValue.slice(-maxPoints);
+                systemState.history.valvePosition = systemState.history.valvePosition.slice(-maxPoints);
+            }
+
+            // 准备图表数据格式（转换为ECharts需要的二维数组格式）
+            const setpointData = [];
+            const processData = [];
+            const valveData = [];
+
+            for (let i = 0; i < systemState.history.time.length; i++) {
+                setpointData.push([systemState.history.time[i], systemState.history.setpoint[i]]);
+                processData.push([systemState.history.time[i], systemState.history.processValue[i]]);
+                valveData.push([systemState.history.time[i], systemState.history.valvePosition[i]]);
+            }
+
+            // 获取当前option
+            const currentOption = flowChart.getOption();
+
+            // 更新图表（使用正确的更新方法）
+            flowChart.setOption({
+                xAxis: {
+                    max: Math.max(60, systemState.simulationTime)
+                },
+                series: [
+                    {
+                        name: '设定值 (SP)',
+                        data: setpointData
+                    },
+                    {
+                        name: '过程值 (PV)',
+                        data: processData
+                    },
+                    {
+                        name: '阀门开度',
+                        data: valveData
+                    }
+                ]
+            });
+        }
+
+        // 切换阀门锁定状态
+        function toggleValveLock() {
+            systemState.isValveLocked = document.getElementById('valve-lock-switch').checked;
+
+            if (systemState.isValveLocked) {
+                showNotification('阀门开度已锁定，将保持您设置的数值不变', 'info');
+            } else {
+                showNotification('阀门开度已解锁，但注意：系统不会自动调节阀门', 'warning');
+            }
+
+            updateDashboard();
+        }
+
+        // 设置过程响应速度
+        function setResponseSpeed(timeConstant) {
+            systemState.timeConstant = timeConstant;
+            processModel.setParameters(
+                systemState.processGain,
+                systemState.timeConstant,
+                systemState.processDeadTime,
+                systemState.noiseLevel
+            );
+
+            document.getElementById('time-constant').value = timeConstant;
+            document.getElementById('time-constant-value').textContent = timeConstant.toFixed(1);
+
+            showNotification(`过程响应时间已设置为${timeConstant}秒`, 'info');
+        }
+
+        // 设置阀门特性
+        function setValveCharacteristic(valveType) {
+            systemState.valveType = valveType;
+
+            // 更新阀门特性显示
+            const valveCharNames = {
+                'linear': '线性',
+                'equal_percentage': '等百分比',
+                'quick_opening': '快开'
+            };
+            document.getElementById('valve-characteristic').textContent =
+                valveCharNames[valveType] || valveType;
+
+            showNotification(`阀门特性已设置为${valveCharNames[valveType] || valveType}`, 'info');
+        }
+
+        // 添加干扰
+        function addDisturbance() {
+            // 随机干扰（过程增益变化）
+            const disturbance = (Math.random() - 0.5) * 20; // ±10%的干扰
+            systemState.processGain = systemState.processGain * (1 + disturbance/100);
+
+            // 更新过程模型
+            processModel.setParameters(
+                systemState.processGain,
+                systemState.timeConstant,
+                systemState.processDeadTime,
+                systemState.noiseLevel
+            );
+
+            // 更新显示
+            document.getElementById('process-gain').value = systemState.processGain / 200;
+            document.getElementById('process-gain-value').textContent = (systemState.processGain / 200).toFixed(1);
+
+            showNotification(`已添加过程干扰: ${disturbance.toFixed(1)}%`, 'warning');
+        }
+
+        // 添加设定值阶跃变化
+        function addSetpointChange() {
+            // 随机阶跃变化
+            const change = (Math.random() > 0.5 ? 1 : -1) * (3000 + Math.random() * 2000); // ±3000-5000的变化
+            const newSetpoint = Math.max(5000, Math.min(20000, systemState.setpoint + change));
+
+            systemState.setpoint = newSetpoint;
+
+            // 更新显示
+            document.getElementById('setpoint-slider').value = newSetpoint;
+            document.getElementById('setpoint-value').textContent = Math.round(newSetpoint);
+            document.getElementById('setpoint-display').textContent = Math.round(newSetpoint);
+
+            // 重置性能指标
+            systemState.performance.lastSetpointChange = systemState.simulationTime;
+            systemState.performance.responseTime = 0;
+
+            showNotification(`设定值阶跃变化: ${change > 0 ? '+' : ''}${Math.round(change)} m³/h`, 'info');
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            console.log(`${type.toUpperCase()}: ${message}`);
+
+            // 使用alert简单显示，实际项目中可以替换为更美观的toast
+            if (type === 'error') {
+                alert(`错误: ${message}`);
+            } else if (type === 'warning') {
+                alert(`警告: ${message}`);
+            } else {
+                // 对于普通信息，不弹出alert以免干扰，可以在控制台查看
+                console.log(message);
+            }
+        }
+
+        // 事件绑定
+        function bindEvents() {
+            // 开始/停止模拟
+            document.getElementById('start-simulation').addEventListener('click', function() {
+                systemState.isRunning = true;
+                systemState.startTime = new Date();
+                this.disabled = true;
+                document.getElementById('stop-simulation').disabled = false;
+
+                showNotification('模拟已开始', 'success');
+
+                // 开始模拟
+                if (systemState.updateInterval) {
+                    clearInterval(systemState.updateInterval);
+                }
+
+                systemState.updateInterval = setInterval(
+                    simulate,
+                    100 // 100毫秒更新一次
+                );
+            });
+
+            document.getElementById('stop-simulation').addEventListener('click', function() {
+                systemState.isRunning = false;
+                this.disabled = true;
+                document.getElementById('start-simulation').disabled = false;
+
+                if (systemState.updateInterval) {
+                    clearInterval(systemState.updateInterval);
+                    systemState.updateInterval = null;
+                }
+
+                showNotification('模拟已停止', 'info');
+            });
+
+            // 重置模拟
+            document.getElementById('reset-simulation').addEventListener('click', function() {
+                processModel.reset();
+
+                systemState.processValue = 12000;
+                systemState.valvePosition = 50;
+
+                // 重置性能指标
+                systemState.performance = {
+                    steadyStateError: 0,
+                    responseTime: 0,
+                    flowFluctuation: 0,
+                    lastSetpointChange: 0
+                };
+
+                // 重置历史数据
+                systemState.history = {
+                    time: [],
+                    setpoint: [],
+                    processValue: [],
+                    valvePosition: []
+                };
+
+                systemState.simulationTime = 0;
+
+                // 更新图表
+                flowChart.setOption({
+                    series: [
+                        { data: [] },
+                        { data: [] },
+                        { data: [] }
+                    ]
+                });
+
+                // 重置显示
+                document.getElementById('valve-position-slider').value = 50;
+                document.getElementById('valve-position-value').textContent = '50%';
+                document.getElementById('valve-indicator').textContent = '50%';
+                document.getElementById('valve-custom-input').value = 50;
+
+                updateDashboard();
+
+                showNotification('模拟已重置', 'info');
+            });
+
+            // 设定值滑块
+            document.getElementById('setpoint-slider').addEventListener('input', function() {
+                const value = parseInt(this.value);
+                systemState.setpoint = value;
+                document.getElementById('setpoint-value').textContent = value;
+                document.getElementById('setpoint-display').textContent = value;
+
+                // 重置性能指标
+                systemState.performance.lastSetpointChange = systemState.simulationTime;
+                systemState.performance.responseTime = 0;
+            });
+
+            // 过程模型参数滑块
+            document.getElementById('process-gain').addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                systemState.processGain = value * 200; // 转换为实际增益
+                document.getElementById('process-gain-value').textContent = value.toFixed(1);
+
+                processModel.setParameters(
+                    systemState.processGain,
+                    systemState.timeConstant,
+                    systemState.processDeadTime,
+                    systemState.noiseLevel
+                );
+
+                // 更新流量估算
+                estimateFlow(systemState.valvePosition);
+            });
+
+            document.getElementById('time-constant').addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                systemState.timeConstant = value;
+                document.getElementById('time-constant-value').textContent = value.toFixed(1);
+
+                processModel.setParameters(
+                    systemState.processGain,
+                    systemState.timeConstant,
+                    systemState.processDeadTime,
+                    systemState.noiseLevel
+                );
+            });
+
+            document.getElementById('process-deadtime').addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                systemState.processDeadTime = value;
+                document.getElementById('process-deadtime-value').textContent = value.toFixed(1);
+
+                processModel.setParameters(
+                    systemState.processGain,
+                    systemState.timeConstant,
+                    systemState.processDeadTime,
+                    systemState.noiseLevel
+                );
+            });
+
+            document.getElementById('noise-level').addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                systemState.noiseLevel = value;
+                document.getElementById('noise-level-value').textContent = value.toFixed(1);
+
+                processModel.setParameters(
+                    systemState.processGain,
+                    systemState.timeConstant,
+                    systemState.processDeadTime,
+                    systemState.noiseLevel
+                );
+            });
+
+            // 阀门控制
+            document.getElementById('valve-position-slider').addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                setValvePosition(value, '滑块');
+            });
+
+            // 阀门按钮控制
+            document.getElementById('valve-close-btn').addEventListener('click', function() {
+                setValvePosition(0, '全关按钮');
+            });
+
+            document.getElementById('valve-open-btn').addEventListener('click', function() {
+                setValvePosition(100, '全开按钮');
+            });
+
+            document.getElementById('valve-decrease-5-btn').addEventListener('click', function() {
+                setValvePosition(systemState.valvePosition - 5, '-5%按钮');
+            });
+
+            document.getElementById('valve-increase-5-btn').addEventListener('click', function() {
+                setValvePosition(systemState.valvePosition + 5, '+5%按钮');
+            });
+
+            // 预设阀门开度按钮
+            document.getElementById('valve-25-btn').addEventListener('click', function() {
+                setValvePosition(25, '25%按钮');
+            });
+
+            document.getElementById('valve-50-btn').addEventListener('click', function() {
+                setValvePosition(50, '50%按钮');
+            });
+
+            document.getElementById('valve-75-btn').addEventListener('click', function() {
+                setValvePosition(75, '75%按钮');
+            });
+
+            document.getElementById('valve-custom-btn').addEventListener('click', function() {
+                const input = document.getElementById('valve-custom-input');
+                input.focus();
+                input.select();
+            });
+
+            document.getElementById('valve-custom-set-btn').addEventListener('click', function() {
+                const input = document.getElementById('valve-custom-input');
+                const value = parseFloat(input.value);
+                if (!isNaN(value) && value >= 0 && value <= 100) {
+                    setValvePosition(value, '自定义输入');
+                } else {
+                    showNotification('请输入0-100之间的有效数值', 'error');
+                }
+            });
+
+            document.getElementById('valve-custom-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const value = parseFloat(this.value);
+                    if (!isNaN(value) && value >= 0 && value <= 100) {
+                        setValvePosition(value, '自定义输入');
+                    } else {
+                        showNotification('请输入0-100之间的有效数值', 'error');
+                    }
+                }
+            });
+
+            // 阀门锁定开关
+            document.getElementById('valve-lock-switch').addEventListener('change', toggleValveLock);
+
+            // 响应速度按钮
+            document.getElementById('fast-response-btn').addEventListener('click', function() {
+                setResponseSpeed(2.0);
+            });
+
+            document.getElementById('normal-response-btn').addEventListener('click', function() {
+                setResponseSpeed(5.0);
+            });
+
+            document.getElementById('slow-response-btn').addEventListener('click', function() {
+                setResponseSpeed(10.0);
+            });
+
+            // 阀门特性按钮
+            document.getElementById('linear-valve-btn').addEventListener('click', function() {
+                setValveCharacteristic('linear');
+            });
+
+            document.getElementById('equal-percentage-btn').addEventListener('click', function() {
+                setValveCharacteristic('equal_percentage');
+            });
+
+            document.getElementById('quick-opening-btn').addEventListener('click', function() {
+                setValveCharacteristic('quick_opening');
+            });
+
+            // 趋势实验控制
+            document.getElementById('start-trend-experiment').addEventListener('click', function() {
+                startTrendExperiment();
+            });
+
+            document.getElementById('stop-trend-experiment').addEventListener('click', function() {
+                stopTrendExperiment();
+            });
+
+            document.getElementById('trend-duration').addEventListener('input', function() {
+                document.getElementById('trend-duration-value').textContent = this.value;
+            });
+
+            document.getElementById('trend-amplitude').addEventListener('input', function() {
+                document.getElementById('trend-amplitude-value').textContent = this.value;
+            });
+
+            document.getElementById('trend-start-valve').addEventListener('input', function() {
+                document.getElementById('trend-start-valve-value').textContent = this.value;
+            });
+
+            // 干扰按钮
+            document.getElementById('add-disturbance').addEventListener('click', function() {
+                addDisturbance();
+            });
+
+            document.getElementById('add-setpoint-change').addEventListener('click', function() {
+                addSetpointChange();
+            });
+
+            // 图表控制按钮
+            document.getElementById('toggle-sp').addEventListener('click', function() {
+                const option = flowChart.getOption();
+                const series = option.series;
+                const isVisible = series[0].lineStyle && series[0].lineStyle.opacity !== 0;
+
+                flowChart.setOption({
+                    series: [{
+                        lineStyle: {
+                            opacity: isVisible ? 0 : 1
+                        }
+                    }]
+                });
+
+                this.classList.toggle('btn-secondary');
+                this.classList.toggle('btn-primary');
+                showNotification(isVisible ? '隐藏设定值曲线' : '显示设定值曲线', 'info');
+            });
+
+            document.getElementById('toggle-valve').addEventListener('click', function() {
+                const option = flowChart.getOption();
+                const series = option.series;
+                const isVisible = series[2].lineStyle && series[2].lineStyle.opacity !== 0;
+
+                flowChart.setOption({
+                    series: [{
+                        lineStyle: { opacity: 1 }
+                    }, {
+                        lineStyle: { opacity: 1 }
+                    }, {
+                        lineStyle: { opacity: isVisible ? 0 : 1 }
+                    }]
+                });
+
+                this.classList.toggle('btn-secondary');
+                this.classList.toggle('btn-primary');
+                showNotification(isVisible ? '隐藏阀门开度曲线' : '显示阀门开度曲线', 'info');
+            });
+
+            document.getElementById('clear-chart').addEventListener('click', function() {
+                systemState.history = {
+                    time: [],
+                    setpoint: [],
+                    processValue: [],
+                    valvePosition: []
+                };
+
+                systemState.simulationTime = 0;
+
+                flowChart.setOption({
+                    series: [
+                        { data: [] },
+                        { data: [] },
+                        { data: [] }
+                    ]
+                });
+
+                showNotification('图表已清空', 'info');
+            });
+
+            // 估算流量按钮
+            document.getElementById('estimate-flow-btn').addEventListener('click', function() {
+                const input = document.getElementById('estimate-valve-input');
+                const valvePosition = parseFloat(input.value);
+                if (!isNaN(valvePosition) && valvePosition >= 0 && valvePosition <= 100) {
+                    estimateFlow(valvePosition);
+                    showNotification(`阀门开度${valvePosition}%对应的估算流量为${Math.round(processModel.estimateFlow(valvePosition))} m³/h`, 'info');
+                } else {
+                    showNotification('请输入0-100之间的有效数值', 'error');
+                }
+            });
+
+            document.getElementById('estimate-valve-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const valvePosition = parseFloat(this.value);
+                    if (!isNaN(valvePosition) && valvePosition >= 0 && valvePosition <= 100) {
+                        estimateFlow(valvePosition);
+                        showNotification(`阀门开度${valvePosition}%对应的估算流量为${Math.round(processModel.estimateFlow(valvePosition))} m³/h`, 'info');
+                    } else {
+                        showNotification('请输入0-100之间的有效数值', 'error');
+                    }
+                }
+            });
+
+            // 导出数据
+            document.getElementById('export-data').addEventListener('click', function() {
+                const data = [];
+
+                // 创建CSV格式数据
+                let csvContent = "时间(s),设定值(SP),过程值(PV),阀门开度(%)\n";
+
+                for (let i = 0; i < systemState.history.time.length; i++) {
+                    const row = [
+                        systemState.history.time[i].toFixed(2),
+                        systemState.history.setpoint[i].toFixed(1),
+                        systemState.history.processValue[i].toFixed(1),
+                        systemState.history.valvePosition[i].toFixed(1)
+                    ];
+
+                    csvContent += row.join(",") + "\n";
+                    data.push({
+                        time: systemState.history.time[i],
+                        setpoint: systemState.history.setpoint[i],
+                        processValue: systemState.history.processValue[i],
+                        valvePosition: systemState.history.valvePosition[i]
+                    });
+                }
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.setAttribute('href', url);
+                link.setAttribute('download', `flow_simulator_data_${new Date().toISOString().slice(0,10)}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showNotification('数据已导出为CSV文件', 'success');
+            });
+
+            // 保存设置
+            document.getElementById('save-settings').addEventListener('click', function() {
+                const settings = {
+                    valvePosition: systemState.valvePosition,
+                    setpoint: systemState.setpoint,
+                    valveType: systemState.valveType,
+                    timeConstant: systemState.timeConstant,
+                    processGain: systemState.processGain,
+                    processDeadTime: systemState.processDeadTime,
+                    noiseLevel: systemState.noiseLevel,
+                    isValveLocked: systemState.isValveLocked,
+                    saveTime: new Date().toISOString()
+                };
+
+                localStorage.setItem('flowSimulatorSettings', JSON.stringify(settings));
+                showNotification('当前设置已保存到本地存储', 'success');
+            });
+
+            // 加载设置
+            document.getElementById('load-settings').addEventListener('click', function() {
+                const savedSettings = localStorage.getItem('flowSimulatorSettings');
+                if (savedSettings) {
+                    try {
+                        const settings = JSON.parse(savedSettings);
+
+                        // 应用设置
+                        setValvePosition(settings.valvePosition, '加载设置');
+                        systemState.setpoint = settings.setpoint;
+                        systemState.valveType = settings.valveType;
+                        systemState.timeConstant = settings.timeConstant;
+                        systemState.processGain = settings.processGain;
+                        systemState.processDeadTime = settings.processDeadTime;
+                        systemState.noiseLevel = settings.noiseLevel;
+                        systemState.isValveLocked = settings.isValveLocked;
+
+                        // 更新过程模型
+                        processModel.setParameters(
+                            settings.processGain,
+                            settings.timeConstant,
+                            settings.processDeadTime,
+                            settings.noiseLevel
+                        );
+
+                        // 更新显示
+                        document.getElementById('setpoint-slider').value = settings.setpoint;
+                        document.getElementById('time-constant').value = settings.timeConstant;
+                        document.getElementById('process-gain').value = settings.processGain / 200;
+                        document.getElementById('process-deadtime').value = settings.processDeadTime;
+                        document.getElementById('noise-level').value = settings.noiseLevel;
+                        document.getElementById('valve-lock-switch').checked = settings.isValveLocked;
+
+                        // 更新阀门特性
+                        setValveCharacteristic(settings.valveType);
+
+                        updateDashboard();
+
+                        showNotification('设置已从本地存储加载', 'success');
+                    } catch (e) {
+                        showNotification('加载设置失败: ' + e.message, 'error');
+                    }
+                } else {
+                    showNotification('没有找到保存的设置', 'warning');
+                }
+            });
+
+            // 帮助按钮
+            document.getElementById('help-btn').addEventListener('click', function() {
+                const helpText = `
+流量控制器模拟器使用说明:
+
+1. 核心特性:
+   - 阀门开度完全由您手动设置，设置后保持不变
+   - 系统不会自动调节阀门开度
+   - 专注于观察阀门开度与流量之间的关系
+
+2. 阀门控制:
+   - 使用滑块或按钮设置阀门开度 (0-100%)
+   - 预设按钮: 25%, 50%, 75%, 100%
+   - 全开/全关按钮
+   - ±5%微调按钮
+   - 直接输入数值设置
+
+3. 趋势观察实验（推荐）:
+   - 阶跃响应: 观察阀门突变时的流量变化
+   - 斜坡响应: 观察阀门渐变时的流量变化
+   - 正弦波动: 观察周期性变化的流量响应
+   - 随机波动: 观察随机变化的流量响应
+
+4. 过程参数调整:
+   - 过程增益: 影响阀门开度对流量的放大倍数
+   - 时间常数: 影响流量变化的速度（响应速度）
+   - 纯滞后: 阀门动作到流量开始变化的时间
+   - 噪声水平: 流量测量值的随机波动
+
+5. 操作建议:
+   a. 点击"开始模拟"按钮启动系统
+   b. 使用趋势实验观察不同阀门变化模式下的流量响应
+   c. 调整过程参数，观察参数对流量趋势的影响
+   d. 手动改变阀门开度，观察流量如何响应
+
+6. 流量估算:
+   - 输入阀门开度，估算对应的稳态流量
+   - 不考虑过程动态和噪声
+
+7. 数据操作:
+   - 导出CSV: 将历史数据导出为CSV文件
+   - 保存设置: 将当前设置保存到浏览器本地存储
+   - 加载设置: 从本地存储加载之前保存的设置
+                `;
+
+                alert(helpText);
+            });
+        }
+
+        // 更新时间显示
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = timeStr;
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化图表
+            initChart();
+
+            // 绑定事件
+            bindEvents();
+
+            // 初始更新
+            updateDashboard();
+
+            // 估算初始流量
+            estimateFlow(systemState.valvePosition);
+
+            // 添加初始数据点
+            for (let i = 0; i < 10; i++) {
+                systemState.history.time.push(i * 0.1);
+                systemState.history.setpoint.push(systemState.setpoint);
+                systemState.history.processValue.push(systemState.processValue);
+                systemState.history.valvePosition.push(systemState.valvePosition);
+            }
+
+            systemState.simulationTime = 1.0;
+            updateChart();
+
+            // 启动时钟
+            setInterval(updateClock, 1000);
+            updateClock();
+
+            // 显示欢迎信息
+            console.log('流量控制器模拟器已初始化');
+            console.log('阀门开度已锁定，完全由您手动控制，设置后不会自动变化');
+            console.log('建议使用"趋势观察实验"功能观察流量变化趋势');
+        });
+    </script>
+</body>
+</html>
