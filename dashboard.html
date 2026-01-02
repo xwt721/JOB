@@ -21,6 +21,10 @@
             --success-color: #52c41a;
             --warning-color: #fa8c16;
             --error-color: #ff4d4f;
+            --branch-large-color: #722ed1;
+            --branch-small-color: #13c2c2;
+            --switch-to-small-color: #13c2c2;
+            --switch-to-large-color: #fa8c16;
             --border-radius: 8px;
         }
 
@@ -165,6 +169,127 @@
             animation: pulse 2s infinite;
         }
 
+        /* 新增预测相关样式 */
+        .prediction-badge {
+            background-color: #ff7de9;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .prediction-control {
+            background: linear-gradient(135deg, #fff0f7 0%, #ffeef6 100%);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #ff7de9;
+        }
+
+        /* 新增支路相关样式 */
+        .branch-card {
+            background: linear-gradient(135deg, #f0f7ff 0%, #f0f9ff 100%);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .branch-selection-panel {
+            background: linear-gradient(135deg, #f8f0ff 0%, #f5f0ff 100%);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .branch-indicator {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .branch-large {
+            background-color: var(--branch-large-color);
+            color: white;
+        }
+
+        .branch-small {
+            background-color: var(--branch-small-color);
+            color: white;
+        }
+
+        .branch-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .branch-status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .branch-active {
+            background-color: #52c41a;
+            color: white;
+        }
+
+        .branch-inactive {
+            background-color: #d9d9d9;
+            color: #666;
+        }
+
+        .branch-switch-warning {
+            background-color: #fff7e6;
+            border: 1px solid #ffd591;
+            color: #d46b08;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .branch-switch-critical {
+            background-color: #fff1f0;
+            border: 1px solid #ffa39e;
+            color: #cf1322;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            animation: pulse 0.8s infinite;
+        }
+
+        /* 新增：切换到小流量支路的样式 */
+        .branch-switch-to-small {
+            background-color: #e6fffb;
+            border: 1px solid #87e8de;
+            color: #006d75;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .branch-switch-to-small-critical {
+            background-color: #e6fffb;
+            border: 1px solid #5cdbd3;
+            color: #00474f;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            animation: pulse 0.8s infinite;
+        }
+
         @keyframes pulse {
             0% { opacity: 1; }
             50% { opacity: 0.7; }
@@ -186,12 +311,122 @@
             <div class="row align-items-center">
                 <div class="col-md-8">
                     <h1><i class="fas fa-cogs me-2"></i>流量控制器模拟器</h1>
-                    <p class="mb-0">固定阀门开度模式 - 观察流量变化趋势</p>
+                    <p class="mb-0">固定阀门开度模式 - 观察流量变化趋势 <span class="prediction-badge">含预测</span> <span class="badge bg-purple">双向支路控制</span></p>
                 </div>
                 <div class="col-md-4 text-end">
                     <div class="d-inline-block bg-white text-dark px-3 py-2 rounded">
                         <i class="fas fa-clock me-1"></i>
                         <span id="current-time">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增：支路控制系统 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="status-card">
+                    <h5><i class="fas fa-code-branch me-2"></i>支路控制系统 <span class="badge bg-purple">双向自动切换</span></h5>
+
+                    <div class="branch-selection-panel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label"><i class="fas fa-tachometer-alt me-2"></i>计量支路选择</label>
+                                    <div class="btn-group w-100" role="group">
+                                        <button class="btn btn-outline-primary branch-btn" data-branch-type="metering" data-branch-id="1" data-branch-size="small">
+                                            计量支路 1 <small class="ms-1">(小流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-primary branch-btn" data-branch-type="metering" data-branch-id="2" data-branch-size="small">
+                                            计量支路 2 <small class="ms-1">(小流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-primary branch-btn" data-branch-type="metering" data-branch-id="3" data-branch-size="large">
+                                            计量支路 3 <small class="ms-1">(大流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-primary branch-btn" data-branch-type="metering" data-branch-id="4" data-branch-size="large">
+                                            计量支路 4 <small class="ms-1">(大流量)</small>
+                                        </button>
+                                    </div>
+                                    <div class="form-text mt-1">选择当前使用的计量支路</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label"><i class="fas fa-sliders-h me-2"></i>调压支路选择</label>
+                                    <div class="btn-group w-100" role="group">
+                                        <button class="btn btn-outline-success branch-btn" data-branch-type="regulating" data-branch-id="1" data-branch-size="small">
+                                            调压支路 1 <small class="ms-1">(小流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-success branch-btn" data-branch-type="regulating" data-branch-id="2" data-branch-size="small">
+                                            调压支路 2 <small class="ms-1">(小流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-warning branch-btn" data-branch-type="regulating" data-branch-id="3" data-branch-size="large">
+                                            调压支路 3 <small class="ms-1">(大流量)</small>
+                                        </button>
+                                        <button class="btn btn-outline-warning branch-btn" data-branch-type="regulating" data-branch-id="4" data-branch-size="large">
+                                            调压支路 4 <small class="ms-1">(大流量)</small>
+                                        </button>
+                                    </div>
+                                    <div class="form-text mt-1">选择当前使用的调压支路</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-2">
+                            <div class="col-md-12">
+                                <div class="alert alert-info py-2">
+                                    <div class="row">
+                                        <div class="col-md-3 text-center">
+                                            <small class="text-muted">当前计量支路</small>
+                                            <div class="h5 mb-0" id="current-metering-branch">--</div>
+                                            <small class="text-muted" id="current-metering-size">--</small>
+                                        </div>
+                                        <div class="col-md-3 text-center">
+                                            <small class="text-muted">当前调压支路</small>
+                                            <div class="h5 mb-0" id="current-regulating-branch">--</div>
+                                            <small class="text-muted" id="current-regulating-size">--</small>
+                                        </div>
+                                        <div class="col-md-3 text-center">
+                                            <small class="text-muted">支路匹配状态</small>
+                                            <div class="h5 mb-0" id="branch-match-status">--</div>
+                                            <small class="text-muted" id="branch-match-detail">--</small>
+                                        </div>
+                                        <div class="col-md-3 text-center">
+                                            <small class="text-muted">自动切换状态</small>
+                                            <div class="h5 mb-0" id="auto-switch-status">启用</div>
+                                            <small class="text-muted" id="switch-direction">双向</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 支路切换警告区域 -->
+                        <div id="branch-switch-warning" style="display: none;">
+                            <!-- 动态内容 -->
+                        </div>
+
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="auto-branch-switch" checked>
+                                    <label class="form-check-label" for="auto-branch-switch">
+                                        <strong><i class="fas fa-robot me-1"></i>自动支路切换</strong>
+                                    </label>
+                                    <div class="form-text">开启后，系统会根据流量自动在小流量和大流量支路间切换</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="enable-bidirectional-switch" checked>
+                                    <label class="form-check-label" for="enable-bidirectional-switch">
+                                        <strong><i class="fas fa-exchange-alt me-1"></i>双向自动切换</strong>
+                                    </label>
+                                    <div class="form-text">开启后，支持大流量到小流量的自动切换</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -248,6 +483,117 @@
                     </div>
                     <div class="text-center mt-2">
                         <span class="control-mode-indicator bg-primary text-white" id="valve-mode-indicator">手动控制</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增：流量预测控制 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="status-card">
+                    <h5><i class="fas fa-crystal-ball me-2"></i>流量预测控制</h5>
+                    <div class="prediction-control">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="prediction-time" class="form-label">预测时长: <span id="prediction-time-value">30</span> 秒</label>
+                                    <input type="range" class="form-range" id="prediction-time" min="10" max="120" step="5" value="30">
+                                    <div class="form-text">预测未来多少秒的流量变化</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="prediction-update-rate" class="form-label">更新频率: <span id="prediction-update-value">5</span> 秒</label>
+                                    <input type="range" class="form-range" id="prediction-update-rate" min="1" max="30" step="1" value="5">
+                                    <div class="form-text">多长时间重新计算一次预测</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">预测模式：</label>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-outline-primary active" id="prediction-current">当前阀门</button>
+                                        <button class="btn btn-sm btn-outline-primary" id="prediction-custom">自定义阀门</button>
+                                    </div>
+                                    <div class="form-text mt-1" id="prediction-mode-text">基于当前阀门开度预测</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 自定义阀门设置（默认隐藏） -->
+                        <div class="row mt-2" id="custom-valve-panel" style="display: none;">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <span class="input-group-text">预测阀门开度</span>
+                                    <input type="number" class="form-control" id="custom-valve-input" min="0" max="100" value="75">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <button class="btn btn-primary" id="apply-custom-valve">
+                                    <i class="fas fa-check me-1"></i>应用
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <div class="btn-toolbar">
+                                    <div class="btn-group me-2">
+                                        <button class="btn btn-success" id="start-prediction">
+                                            <i class="fas fa-play me-1"></i>开始预测
+                                        </button>
+                                        <button class="btn btn-danger" id="stop-prediction">
+                                            <i class="fas fa-stop me-1"></i>停止预测
+                                        </button>
+                                    </div>
+                                    <div class="btn-group me-2">
+                                        <button class="btn btn-outline-info" id="update-prediction-now">
+                                            <i class="fas fa-sync-alt me-1"></i>立即更新
+                                        </button>
+                                    </div>
+                                    <div class="btn-group">
+                                        <div class="form-check form-switch mt-2">
+                                            <input class="form-check-input" type="checkbox" id="auto-update-prediction" checked>
+                                            <label class="form-check-label" for="auto-update-prediction">
+                                                <small>自动更新预测</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 预测结果显示 -->
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <div class="alert alert-info py-2">
+                                <div class="row">
+                                    <div class="col-md-3 text-center">
+                                        <small class="text-muted">预测稳态值</small>
+                                        <div class="h5 mb-0" id="prediction-steady-state">--</div>
+                                        <small class="text-muted">m³/h</small>
+                                    </div>
+                                    <div class="col-md-3 text-center">
+                                        <small class="text-muted">达到95%时间</small>
+                                        <div class="h5 mb-0" id="prediction-settling-time">--</div>
+                                        <small class="text-muted">秒</small>
+                                    </div>
+                                    <div class="col-md-3 text-center">
+                                        <small class="text-muted">预测置信度</small>
+                                        <div class="h5 mb-0" id="prediction-confidence">--</div>
+                                        <small class="text-muted">%</small>
+                                    </div>
+                                    <div class="col-md-3 text-center">
+                                        <small class="text-muted">当前模式</small>
+                                        <div class="h5 mb-0" id="prediction-current-mode">当前阀门</div>
+                                        <small class="text-muted" id="prediction-valve-text">50%</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -440,14 +786,17 @@
             <div class="col-12">
                 <div class="chart-container">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>流量与阀门开度曲线</h5>
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>流量与阀门开度曲线（含预测）</h5>
                         <div>
                             <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-secondary" id="toggle-sp">
+                                <button class="btn btn-sm btn-outline-secondary active" id="toggle-sp">
                                     <i class="fas fa-eye me-1"></i>SP
                                 </button>
-                                <button class="btn btn-sm btn-outline-secondary" id="toggle-valve">
+                                <button class="btn btn-sm btn-outline-secondary active" id="toggle-valve">
                                     <i class="fas fa-eye me-1"></i>阀门
+                                </button>
+                                <button class="btn btn-sm btn-outline-pink active" id="toggle-prediction">
+                                    <i class="fas fa-eye me-1"></i>预测
                                 </button>
                             </div>
                             <button class="btn btn-sm btn-outline-danger ms-1" id="clear-chart">
@@ -460,7 +809,9 @@
                         <small class="text-muted">
                             <span class="text-success">●</span> 设定值(SP) |
                             <span class="text-primary">●</span> 过程值(PV) |
-                            <span class="text-purple">●</span> 阀门开度
+                            <span class="text-purple">●</span> 阀门开度 |
+                            <span class="text-pink">●</span> 流量预测 |
+                            <span class="text-orange">●</span> 支路切换点
                         </small>
                     </div>
                 </div>
@@ -602,6 +953,33 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- 新增：支路切换信息 -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6><i class="fas fa-exchange-alt me-2"></i>支路切换状态</h6>
+                            <div class="row">
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">当前支路类型</small>
+                                    <div class="h6" id="current-branch-type">小流量支路</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">自动切换计数</small>
+                                    <div class="h6" id="branch-switch-counter">0 / 30 秒</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <small class="text-muted">切换方向</small>
+                                    <div class="h6" id="branch-switch-direction">--</div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-12">
+                                    <small class="text-muted">最后切换时间</small>
+                                    <div class="h6" id="last-branch-switch">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -637,6 +1015,20 @@
                             <small class="text-muted">估算结果: <span id="estimated-flow">12000</span> m³/h</small>
                         </div>
                     </div>
+
+                    <!-- 新增：支路操作 -->
+                    <div class="mt-4">
+                        <h6><i class="fas fa-random me-2"></i>支路操作</h6>
+                        <div class="btn-group w-100 mt-2">
+                            <button class="btn btn-outline-primary" id="force-small-branch">
+                                强制小流量支路
+                            </button>
+                            <button class="btn btn-outline-primary" id="force-large-branch">
+                                强制大流量支路
+                            </button>
+                        </div>
+                        <div class="form-text mt-1">强制切换支路类型（忽略自动切换）</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -652,6 +1044,52 @@
             setpoint: 12000, // 设定值 (m³/h)
             processValue: 12000, // 过程值 (m³/h)
             valvePosition: 50, // 阀门开度 (%)
+
+            // 新增：支路控制状态
+            branch: {
+                metering: {
+                    id: 1, // 当前计量支路ID: 1,2,3,4
+                    size: 'small' // 支路类型: 'small' 或 'large'
+                },
+                regulating: {
+                    id: 1, // 当前调压支路ID: 1,2,3,4
+                    size: 'small' // 支路类型: 'small' 或 'large'
+                },
+                autoSwitch: true, // 是否启用自动支路切换
+                bidirectionalSwitch: true, // 是否启用双向自动切换
+
+                // 支路切换条件 - 小流量到大流量
+                switchConditions: {
+                    smallToLarge1: {
+                        min: 7000, // 最低切换流量
+                        max: 9000, // 最高切换流量（此条件下）
+                        duration: 30, // 需要持续的秒数
+                        direction: 'small_to_large'
+                    },
+                    smallToLarge2: {
+                        min: 9000, // 最低切换流量
+                        duration: 5, // 需要持续的秒数
+                        direction: 'small_to_large'
+                    },
+                    // 新增：大流量到小流量切换条件
+                    largeToSmall1: {
+                        min: 14000, // 最低切换流量
+                        max: 16000, // 最高切换流量（此条件下）
+                        duration: 30, // 需要持续的秒数
+                        direction: 'large_to_small'
+                    },
+                    largeToSmall2: {
+                        max: 14000, // 最高切换流量
+                        duration: 5, // 需要持续的秒数
+                        direction: 'large_to_small'
+                    }
+                },
+                switchCounter: 0, // 支路切换计数器（秒）
+                switchDirection: '', // 切换方向：'small_to_large' 或 'large_to_small'
+                isSwitching: false, // 是否正在切换支路
+                lastSwitchTime: null, // 最后切换时间
+                switchHistory: [] // 支路切换历史记录
+            },
 
             // 过程模型参数
             processGain: 200, // 过程增益 (流量/阀门开度)
@@ -675,7 +1113,8 @@
                 time: [],
                 setpoint: [],
                 processValue: [],
-                valvePosition: []
+                valvePosition: [],
+                branchSwitches: [] // 新增：支路切换点记录
             },
 
             // 趋势实验相关
@@ -692,10 +1131,29 @@
             startTime: new Date(),
             lastValveChange: null,
             simulationTime: 0,
-            updateInterval: null
+            updateInterval: null,
+
+            // 预测相关状态
+            prediction: {
+                isActive: false,
+                predictionTime: 30, // 预测时长（秒）
+                updateRate: 5, // 更新频率（秒）
+                lastUpdate: 0,
+                mode: 'current', // 'current'或'custom'
+                customValve: 75, // 自定义阀门开度
+                data: {
+                    time: [],
+                    flow: []
+                },
+                info: {
+                    steadyState: 0,
+                    settlingTime: 0,
+                    confidence: 0
+                }
+            }
         };
 
-        // 过程模型类（一阶惯性加纯滞后）
+        // 过程模型类（一阶惯性加纯滞后） - 增加预测方法
         class SimpleProcessModel {
             constructor(gain, timeConstant, deadTime, noiseLevel) {
                 this.gain = gain;
@@ -793,6 +1251,91 @@
 
                 return this.gain * flowFromValve;
             }
+
+            // 新增：预测未来流量
+            predictFlow(currentFlow, currentValve, futureValve, predictionTime, timeStep = 0.5) {
+                // 创建预测模型副本（避免影响真实模型）
+                const predictionModel = new SimpleProcessModel(
+                    this.gain,
+                    this.timeConstant,
+                    this.deadTime,
+                    0 // 预测时不添加噪声
+                );
+
+                // 设置预测模型的初始状态
+                predictionModel.previousValue = currentFlow;
+
+                // 根据死区时间设置缓冲区
+                const deadTimeSteps = Math.max(1, Math.floor(this.deadTime / 0.1));
+                predictionModel.deadTimeBuffer = Array(deadTimeSteps).fill(currentFlow);
+
+                const predictions = [];
+                const predictionTimes = [];
+
+                // 计算预测步数
+                const steps = Math.ceil(predictionTime / timeStep);
+
+                for (let i = 0; i < steps; i++) {
+                    const time = (i + 1) * timeStep;
+                    predictionTimes.push(time);
+
+                    // 使用未来阀门开度计算
+                    let predictedFlow = currentFlow;
+                    const fineSteps = Math.ceil(timeStep / 0.1);
+
+                    for (let j = 0; j < fineSteps; j++) {
+                        predictedFlow = predictionModel.calculate(futureValve, 0.1);
+                    }
+
+                    predictions.push(predictedFlow);
+                }
+
+                // 计算预测结果信息
+                const info = this.calculatePredictionInfo(predictions, predictionTimes);
+
+                return {
+                    times: predictionTimes,
+                    flows: predictions,
+                    info: info
+                };
+            }
+
+            // 新增：计算预测结果信息
+            calculatePredictionInfo(predictions, predictionTimes) {
+                if (predictions.length === 0) return {
+                    steadyState: 0,
+                    settlingTime: 0,
+                    confidence: 0
+                };
+
+                // 稳态值（取最后几个点的平均值）
+                const steadyStateSamples = Math.min(5, predictions.length);
+                const steadyState = predictions.slice(-steadyStateSamples).reduce((a, b) => a + b, 0) / steadyStateSamples;
+
+                // 达到95%稳态值的时间
+                let settlingTime = predictionTimes[predictionTimes.length - 1]; // 默认取最大值
+                const targetValue = steadyState * 0.95;
+
+                for (let i = 0; i < predictions.length; i++) {
+                    if (predictions[i] >= targetValue) {
+                        settlingTime = predictionTimes[i];
+                        break;
+                    }
+                }
+
+                // 置信度（基于模型参数的确定性）
+                // 简化的置信度计算：时间常数和死区时间越小，置信度越高
+                let confidence = 100;
+                confidence -= this.timeConstant * 2; // 时间常数影响
+                confidence -= this.deadTime * 5; // 死区时间影响更大
+                confidence = Math.max(50, Math.min(95, confidence)); // 限制在50-95%之间
+
+                return {
+                    steadyState: steadyState,
+                    settlingTime: settlingTime,
+                    confidence: confidence
+                };
+            }
         }
 
         // 创建过程模型
@@ -803,7 +1346,7 @@
             systemState.noiseLevel
         );
 
-        // 初始化ECharts图表
+        // 初始化ECharts图表 - 修改以包含预测曲线和支路切换标记
         let flowChart = null;
 
         function initChart() {
@@ -812,7 +1355,7 @@
 
             const option = {
                 title: {
-                    text: '流量与阀门开度曲线',
+                    text: '流量与阀门开度曲线（含预测）',
                     left: 'center',
                     textStyle: {
                         fontSize: 16,
@@ -828,11 +1371,16 @@
                         params.forEach(param => {
                             const unit = param.seriesName === '设定值 (SP)' ? ' m³/h' :
                                         param.seriesName === '过程值 (PV)' ? ' m³/h' :
-                                        param.seriesName === '阀门开度' ? ' %' : '';
+                                        param.seriesName === '阀门开度' ? ' %' :
+                                        param.seriesName === '流量预测' ? ' m³/h' :
+                                        param.seriesName === '支路切换点' ? '' : '';
                             const color = param.color;
+                            const seriesType = param.seriesName === '流量预测' ? '预测' : '实际';
+
                             result += `<div>
                                 <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:5px;"></span>
                                 <strong>${param.seriesName}:</strong> ${param.value[1].toFixed(1)}${unit}
+                                ${param.seriesName === '流量预测' ? `<span style="color:#666;font-size:0.8em;">(${seriesType})</span>` : ''}
                             </div>`;
                         });
 
@@ -841,7 +1389,7 @@
                     }
                 },
                 legend: {
-                    data: ['设定值 (SP)', '过程值 (PV)', '阀门开度'],
+                    data: ['设定值 (SP)', '过程值 (PV)', '阀门开度', '流量预测', '支路切换点'],
                     top: 30
                 },
                 grid: {
@@ -857,7 +1405,7 @@
                     nameLocation: 'middle',
                     nameGap: 25,
                     min: 0,
-                    max: 60,
+                    max: 90, // 增加x轴范围以显示预测
                     axisLine: {
                         show: true
                     },
@@ -952,6 +1500,35 @@
                             color: '#722ed1'
                         },
                         showSymbol: false
+                    },
+                    {
+                        name: '流量预测',
+                        type: 'line',
+                        data: [],
+                        smooth: true,
+                        lineStyle: {
+                            width: 3,
+                            type: 'dashed', // 虚线表示预测
+                            color: '#ff7de9'
+                        },
+                        itemStyle: {
+                            color: '#ff7de9'
+                        },
+                        symbol: 'circle',
+                        symbolSize: 4,
+                        showSymbol: false,
+                        zlevel: 1
+                    },
+                    {
+                        name: '支路切换点',
+                        type: 'scatter',
+                        data: [],
+                        symbol: 'diamond',
+                        symbolSize: 10,
+                        itemStyle: {
+                            color: '#fa8c16'
+                        },
+                        zlevel: 2
                     }
                 ],
                 dataZoom: [{
@@ -988,9 +1565,22 @@
                 updateTrendExperiment();
             }
 
+            // 如果预测正在运行，定期更新预测
+            if (systemState.prediction.isActive && systemState.simulationTime - systemState.prediction.lastUpdate >= systemState.prediction.updateRate) {
+                updateFlowPrediction();
+            }
+
+            // 检查并执行支路自动切换逻辑
+            if (systemState.branch.autoSwitch) {
+                checkBranchSwitchCondition();
+            }
+
             // 更新显示
             updateDashboard();
             updateChart();
+
+            // 更新预测信息显示
+            updatePredictionInfoDisplay();
 
             // 限制仿真时间范围
             if (systemState.simulationTime > 120) {
@@ -999,9 +1589,628 @@
                     time: [],
                     setpoint: [],
                     processValue: [],
-                    valvePosition: []
+                    valvePosition: [],
+                    branchSwitches: []
                 };
             }
+        }
+
+        // 新增：检查支路切换条件
+        function checkBranchSwitchCondition() {
+            const currentFlow = systemState.processValue;
+            const currentBranchSize = systemState.branch.metering.size;
+
+            // 如果当前是小流量支路
+            if (currentBranchSize === 'small') {
+                // 条件1：流量在7000-9000之间，持续30秒
+                if (currentFlow >= 7000 && currentFlow < 9000) {
+                    systemState.branch.switchCounter += 0.1; // 每0.1秒增加0.1
+                    systemState.branch.switchDirection = 'small_to_large';
+
+                    // 显示准备切换警告
+                    if (systemState.branch.switchCounter >= 1 && systemState.branch.switchCounter < systemState.branch.switchConditions.smallToLarge1.duration) {
+                        showBranchSwitchWarning(`准备切换大流量支路 (${Math.floor(systemState.branch.switchCounter)}/${systemState.branch.switchConditions.smallToLarge1.duration}秒)`, 'warning', 'small_to_large');
+                    }
+
+                    // 达到30秒，执行切换
+                    if (systemState.branch.switchCounter >= systemState.branch.switchConditions.smallToLarge1.duration) {
+                        performBranchSwitch('large');
+                        showNotification('切换大流量支路已完成', 'success');
+                    }
+                }
+                // 条件2：流量大于等于9000，持续5秒
+                else if (currentFlow >= 9000) {
+                    systemState.branch.switchCounter += 0.1;
+                    systemState.branch.switchDirection = 'small_to_large';
+
+                    // 显示准备切换警告
+                    if (systemState.branch.switchCounter >= 1 && systemState.branch.switchCounter < systemState.branch.switchConditions.smallToLarge2.duration) {
+                        showBranchSwitchWarning(`准备切换大流量支路 (${Math.floor(systemState.branch.switchCounter)}/${systemState.branch.switchConditions.smallToLarge2.duration}秒)`, 'critical', 'small_to_large');
+                    }
+
+                    // 达到5秒，执行切换
+                    if (systemState.branch.switchCounter >= systemState.branch.switchConditions.smallToLarge2.duration) {
+                        performBranchSwitch('large');
+                        showNotification('切换大流量支路已完成', 'success');
+                    }
+                }
+                // 如果流量小于7000，重置计数器
+                else if (currentFlow < 7000) {
+                    systemState.branch.switchCounter = 0;
+                    systemState.branch.switchDirection = '';
+                    hideBranchSwitchWarning();
+                }
+            }
+            // 如果当前是大流量支路，检查是否切换到小流量支路
+            else if (currentBranchSize === 'large' && systemState.branch.bidirectionalSwitch) {
+                // 条件1：流量在14000-16000之间，持续30秒
+                if (currentFlow <= 16000 && currentFlow > 14000) {
+                    systemState.branch.switchCounter += 0.1;
+                    systemState.branch.switchDirection = 'large_to_small';
+
+                    // 显示准备切换警告
+                    if (systemState.branch.switchCounter >= 1 && systemState.branch.switchCounter < systemState.branch.switchConditions.largeToSmall1.duration) {
+                        showBranchSwitchWarning(`准备切换小流量支路 (${Math.floor(systemState.branch.switchCounter)}/${systemState.branch.switchConditions.largeToSmall1.duration}秒)`, 'to_small', 'large_to_small');
+                    }
+
+                    // 达到30秒，执行切换
+                    if (systemState.branch.switchCounter >= systemState.branch.switchConditions.largeToSmall1.duration) {
+                        performBranchSwitch('small');
+                        showNotification('切换小流量支路已完成', 'success');
+                    }
+                }
+                // 条件2：流量小于等于14000，持续5秒
+                else if (currentFlow <= 14000) {
+                    systemState.branch.switchCounter += 0.1;
+                    systemState.branch.switchDirection = 'large_to_small';
+
+                    // 显示准备切换警告
+                    if (systemState.branch.switchCounter >= 1 && systemState.branch.switchCounter < systemState.branch.switchConditions.largeToSmall2.duration) {
+                        showBranchSwitchWarning(`准备切换小流量支路 (${Math.floor(systemState.branch.switchCounter)}/${systemState.branch.switchConditions.largeToSmall2.duration}秒)`, 'to_small_critical', 'large_to_small');
+                    }
+
+                    // 达到5秒，执行切换
+                    if (systemState.branch.switchCounter >= systemState.branch.switchConditions.largeToSmall2.duration) {
+                        performBranchSwitch('small');
+                        showNotification('切换小流量支路已完成', 'success');
+                    }
+                }
+                // 如果流量大于16000，重置计数器（30秒内升高至大于16000，则不会提醒）
+                else if (currentFlow > 16000) {
+                    systemState.branch.switchCounter = 0;
+                    systemState.branch.switchDirection = '';
+                    hideBranchSwitchWarning();
+                }
+            }
+
+            // 更新支路切换计数器显示
+            updateBranchSwitchCounterDisplay();
+        }
+
+        // 新增：执行支路切换
+        function performBranchSwitch(targetSize) {
+            // 记录切换前状态
+            const oldMeteringId = systemState.branch.metering.id;
+            const oldRegulatingId = systemState.branch.regulating.id;
+            const oldBranchSize = systemState.branch.metering.size;
+
+            // 根据目标大小设置新的支路
+            if (targetSize === 'large') {
+                // 切换到计量支路3和调压支路3
+                systemState.branch.metering.id = 3;
+                systemState.branch.metering.size = 'large';
+                systemState.branch.regulating.id = 3;
+                systemState.branch.regulating.size = 'large';
+
+                // 更新支路选择按钮状态
+                updateBranchButtons();
+
+                // 记录支路切换点
+                systemState.history.branchSwitches.push({
+                    time: systemState.simulationTime,
+                    from: { metering: oldMeteringId, regulating: oldRegulatingId, size: 'small' },
+                    to: { metering: 3, regulating: 3, size: 'large' },
+                    direction: 'small_to_large'
+                });
+
+                // 在图表中添加标记点
+                addBranchSwitchMarker(systemState.simulationTime, systemState.processValue, 'small→large');
+            } else if (targetSize === 'small') {
+                // 切换到计量支路1和调压支路1
+                systemState.branch.metering.id = 1;
+                systemState.branch.metering.size = 'small';
+                systemState.branch.regulating.id = 1;
+                systemState.branch.regulating.size = 'small';
+
+                // 更新支路选择按钮状态
+                updateBranchButtons();
+
+                // 记录支路切换点
+                systemState.history.branchSwitches.push({
+                    time: systemState.simulationTime,
+                    from: { metering: oldMeteringId, regulating: oldRegulatingId, size: 'large' },
+                    to: { metering: 1, regulating: 1, size: 'small' },
+                    direction: 'large_to_small'
+                });
+
+                // 在图表中添加标记点
+                addBranchSwitchMarker(systemState.simulationTime, systemState.processValue, 'large→small');
+            }
+
+            // 重置切换计数器
+            systemState.branch.switchCounter = 0;
+            systemState.branch.switchDirection = '';
+            systemState.branch.lastSwitchTime = new Date();
+
+            // 隐藏切换警告
+            hideBranchSwitchWarning();
+
+            // 更新支路显示
+            updateBranchDisplay();
+
+            // 显示通知
+            showNotification(`已切换到${targetSize === 'large' ? '大流量' : '小流量'}支路`, 'info');
+        }
+
+        // 新增：在图表中添加支路切换标记
+        function addBranchSwitchMarker(time, value, label) {
+            // 将标记点添加到图表中
+            const currentOption = flowChart.getOption();
+            const branchSwitchSeries = currentOption.series[4]; // 支路切换点系列是第5个
+
+            // 添加新点
+            branchSwitchSeries.data.push([time, value]);
+
+            // 更新图表
+            flowChart.setOption({
+                series: [{
+                    name: '支路切换点',
+                    data: branchSwitchSeries.data
+                }]
+            });
+        }
+
+        // 新增：显示支路切换警告
+        function showBranchSwitchWarning(message, type = 'warning', direction = '') {
+            const warningDiv = document.getElementById('branch-switch-warning');
+
+            if (type === 'warning') {
+                warningDiv.className = 'branch-switch-warning';
+                warningDiv.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>支路切换提示:</strong>
+                        <span class="ms-2">${message}</span>
+                    </div>
+                `;
+            } else if (type === 'critical') {
+                warningDiv.className = 'branch-switch-critical';
+                warningDiv.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>紧急支路切换提示:</strong>
+                        <span class="ms-2">${message}</span>
+                    </div>
+                `;
+            } else if (type === 'to_small') {
+                warningDiv.className = 'branch-switch-to-small';
+                warningDiv.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exchange-alt me-2"></i>
+                        <strong>支路切换提示:</strong>
+                        <span class="ms-2">${message}</span>
+                    </div>
+                `;
+            } else if (type === 'to_small_critical') {
+                warningDiv.className = 'branch-switch-to-small-critical';
+                warningDiv.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exchange-alt me-2"></i>
+                        <strong>紧急支路切换提示:</strong>
+                        <span class="ms-2">${message}</span>
+                    </div>
+                `;
+            }
+
+            warningDiv.style.display = 'block';
+        }
+
+        // 新增：隐藏支路切换警告
+        function hideBranchSwitchWarning() {
+            const warningDiv = document.getElementById('branch-switch-warning');
+            warningDiv.style.display = 'none';
+        }
+
+        // 新增：更新支路切换计数器显示
+        function updateBranchSwitchCounterDisplay() {
+            const currentBranchSize = systemState.branch.metering.size;
+            const counterElement = document.getElementById('branch-switch-counter');
+            const directionElement = document.getElementById('branch-switch-direction');
+
+            if (systemState.branch.switchCounter > 0) {
+                // 根据切换方向确定需要的时间
+                let requiredTime = 30;
+                let directionText = '';
+
+                if (systemState.branch.switchDirection === 'small_to_large') {
+                    const currentFlow = systemState.processValue;
+                    if (currentFlow >= 9000) {
+                        requiredTime = 5;
+                    } else if (currentFlow >= 7000) {
+                        requiredTime = 30;
+                    }
+                    directionText = '→大流量';
+                    directionElement.className = 'h6 text-warning';
+                } else if (systemState.branch.switchDirection === 'large_to_small') {
+                    const currentFlow = systemState.processValue;
+                    if (currentFlow <= 14000) {
+                        requiredTime = 5;
+                    } else if (currentFlow <= 16000) {
+                        requiredTime = 30;
+                    }
+                    directionText = '→小流量';
+                    directionElement.className = 'h6 text-info';
+                }
+
+                counterElement.textContent = `${Math.floor(systemState.branch.switchCounter)} / ${requiredTime} 秒`;
+                counterElement.className = 'h6 text-warning';
+                directionElement.textContent = directionText;
+            } else {
+                counterElement.textContent = '0 / 30 秒';
+                counterElement.className = 'h6 text-muted';
+                directionElement.textContent = '--';
+                directionElement.className = 'h6 text-muted';
+            }
+        }
+
+        // 新增：更新支路显示
+        function updateBranchDisplay() {
+            // 更新计量支路显示
+            const meteringElement = document.getElementById('current-metering-branch');
+            const meteringSizeElement = document.getElementById('current-metering-size');
+
+            meteringElement.textContent = `支路 ${systemState.branch.metering.id}`;
+            meteringSizeElement.textContent = systemState.branch.metering.size === 'large' ? '大流量' : '小流量';
+            meteringElement.className = `h5 mb-0 ${systemState.branch.metering.size === 'large' ? 'text-purple' : 'text-primary'}`;
+
+            // 更新调压支路显示
+            const regulatingElement = document.getElementById('current-regulating-branch');
+            const regulatingSizeElement = document.getElementById('current-regulating-size');
+
+            regulatingElement.textContent = `支路 ${systemState.branch.regulating.id}`;
+            regulatingSizeElement.textContent = systemState.branch.regulating.size === 'large' ? '大流量' : '小流量';
+            regulatingElement.className = `h5 mb-0 ${systemState.branch.regulating.size === 'large' ? 'text-warning' : 'text-success'}`;
+
+            // 更新支路匹配状态
+            const matchStatusElement = document.getElementById('branch-match-status');
+            const matchDetailElement = document.getElementById('branch-match-detail');
+            const currentBranchTypeElement = document.getElementById('current-branch-type');
+            const autoSwitchStatusElement = document.getElementById('auto-switch-status');
+            const switchDirectionElement = document.getElementById('switch-direction');
+
+            // 检查支路是否匹配
+            const isMatched = systemState.branch.metering.size === systemState.branch.regulating.size;
+
+            if (isMatched) {
+                matchStatusElement.textContent = '匹配正常';
+                matchStatusElement.className = 'h5 mb-0 text-success';
+                matchDetailElement.textContent = '计量与调压支路类型一致';
+
+                // 更新当前支路类型显示
+                currentBranchTypeElement.textContent = systemState.branch.metering.size === 'large' ? '大流量支路' : '小流量支路';
+                currentBranchTypeElement.className = systemState.branch.metering.size === 'large' ? 'h6 text-purple' : 'h6 text-primary';
+            } else {
+                matchStatusElement.textContent = '匹配错误';
+                matchStatusElement.className = 'h5 mb-0 text-danger';
+                matchDetailElement.textContent = '警告：计量与调压支路类型不匹配！';
+
+                // 更新当前支路类型显示
+                currentBranchTypeElement.textContent = '支路类型不匹配';
+                currentBranchTypeElement.className = 'h6 text-danger';
+            }
+
+            // 更新自动切换状态显示
+            autoSwitchStatusElement.textContent = systemState.branch.autoSwitch ? '启用' : '禁用';
+            autoSwitchStatusElement.className = systemState.branch.autoSwitch ? 'h5 mb-0 text-success' : 'h5 mb-0 text-secondary';
+
+            if (systemState.branch.bidirectionalSwitch && systemState.branch.autoSwitch) {
+                switchDirectionElement.textContent = '双向';
+                switchDirectionElement.className = 'text-success';
+            } else if (systemState.branch.autoSwitch) {
+                switchDirectionElement.textContent = '单向';
+                switchDirectionElement.className = 'text-warning';
+            } else {
+                switchDirectionElement.textContent = '禁用';
+                switchDirectionElement.className = 'text-secondary';
+            }
+
+            // 更新最后切换时间显示
+            const lastSwitchElement = document.getElementById('last-branch-switch');
+            if (systemState.branch.lastSwitchTime) {
+                lastSwitchElement.textContent = systemState.branch.lastSwitchTime.toLocaleTimeString();
+            } else {
+                lastSwitchElement.textContent = '--';
+            }
+        }
+
+        // 新增：更新支路选择按钮状态
+        function updateBranchButtons() {
+            // 更新计量支路按钮
+            document.querySelectorAll('[data-branch-type="metering"]').forEach(btn => {
+                const branchId = parseInt(btn.getAttribute('data-branch-id'));
+                const branchSize = btn.getAttribute('data-branch-size');
+
+                if (branchId === systemState.branch.metering.id) {
+                    btn.classList.add('active');
+                    if (branchSize === 'large') {
+                        btn.classList.remove('btn-outline-primary');
+                        btn.classList.add('btn-primary');
+                    } else {
+                        btn.classList.remove('btn-outline-primary');
+                        btn.classList.add('btn-primary');
+                    }
+                } else {
+                    btn.classList.remove('active');
+                    if (branchSize === 'large') {
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-outline-primary');
+                    } else {
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-outline-primary');
+                    }
+                }
+            });
+
+            // 更新调压支路按钮
+            document.querySelectorAll('[data-branch-type="regulating"]').forEach(btn => {
+                const branchId = parseInt(btn.getAttribute('data-branch-id'));
+                const branchSize = btn.getAttribute('data-branch-size');
+
+                if (branchId === systemState.branch.regulating.id) {
+                    btn.classList.add('active');
+                    if (branchSize === 'large') {
+                        btn.classList.remove('btn-outline-warning');
+                        btn.classList.add('btn-warning');
+                    } else {
+                        btn.classList.remove('btn-outline-success');
+                        btn.classList.add('btn-success');
+                    }
+                } else {
+                    btn.classList.remove('active');
+                    if (branchSize === 'large') {
+                        btn.classList.remove('btn-warning');
+                        btn.classList.add('btn-outline-warning');
+                    } else {
+                        btn.classList.remove('btn-success');
+                        btn.classList.add('btn-outline-success');
+                    }
+                }
+            });
+        }
+
+        // 新增：处理支路选择
+        function selectBranch(branchType, branchId, branchSize) {
+            // 检查支路匹配规则
+            if (branchType === 'metering') {
+                // 如果选择计量支路，自动选择匹配的调压支路
+                systemState.branch.metering.id = branchId;
+                systemState.branch.metering.size = branchSize;
+
+                // 自动选择匹配的调压支路
+                if (branchSize === 'large') {
+                    // 大流量计量支路需要匹配大流量调压支路
+                    if (systemState.branch.regulating.size !== 'large') {
+                        systemState.branch.regulating.id = 3; // 默认选择调压支路3
+                        systemState.branch.regulating.size = 'large';
+                    }
+                } else {
+                    // 小流量计量支路需要匹配小流量调压支路
+                    if (systemState.branch.regulating.size !== 'small') {
+                        systemState.branch.regulating.id = 1; // 默认选择调压支路1
+                        systemState.branch.regulating.size = 'small';
+                    }
+                }
+            } else if (branchType === 'regulating') {
+                // 如果选择调压支路，检查是否与计量支路匹配
+                systemState.branch.regulating.id = branchId;
+                systemState.branch.regulating.size = branchSize;
+
+                // 检查是否需要调整计量支路以匹配
+                if (branchSize === 'large' && systemState.branch.metering.size !== 'large') {
+                    showNotification('警告：大流量调压支路需要匹配大流量计量支路，已自动选择计量支路3', 'warning');
+                    systemState.branch.metering.id = 3;
+                    systemState.branch.metering.size = 'large';
+                } else if (branchSize === 'small' && systemState.branch.metering.size !== 'small') {
+                    showNotification('警告：小流量调压支路需要匹配小流量计量支路，已自动选择计量支路1', 'warning');
+                    systemState.branch.metering.id = 1;
+                    systemState.branch.metering.size = 'small';
+                }
+            }
+
+            // 重置切换计数器（因为用户手动选择了支路）
+            systemState.branch.switchCounter = 0;
+            systemState.branch.switchDirection = '';
+            hideBranchSwitchWarning();
+
+            // 更新显示
+            updateBranchButtons();
+            updateBranchDisplay();
+
+            showNotification(`${branchType === 'metering' ? '计量' : '调压'}支路已选择: ${branchId} (${branchSize === 'large' ? '大流量' : '小流量'})`, 'info');
+        }
+
+        // 新增：强制切换支路类型
+        function forceBranchSwitch(targetSize) {
+            if (targetSize === 'small') {
+                // 强制切换到小流量支路
+                systemState.branch.metering.id = 1;
+                systemState.branch.metering.size = 'small';
+                systemState.branch.regulating.id = 1;
+                systemState.branch.regulating.size = 'small';
+            } else if (targetSize === 'large') {
+                // 强制切换到大流量支路
+                systemState.branch.metering.id = 3;
+                systemState.branch.metering.size = 'large';
+                systemState.branch.regulating.id = 3;
+                systemState.branch.regulating.size = 'large';
+            }
+
+            // 重置切换计数器
+            systemState.branch.switchCounter = 0;
+            systemState.branch.switchDirection = '';
+            hideBranchSwitchWarning();
+
+            // 更新显示
+            updateBranchButtons();
+            updateBranchDisplay();
+
+            showNotification(`已强制切换到${targetSize === 'large' ? '大流量' : '小流量'}支路`, 'info');
+        }
+
+        // 新增：绑定支路相关事件
+        function bindBranchEvents() {
+            // 支路选择按钮
+            document.querySelectorAll('.branch-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const branchType = this.getAttribute('data-branch-type');
+                    const branchId = parseInt(this.getAttribute('data-branch-id'));
+                    const branchSize = this.getAttribute('data-branch-size');
+
+                    selectBranch(branchType, branchId, branchSize);
+                });
+            });
+
+            // 自动支路切换开关
+            document.getElementById('auto-branch-switch').addEventListener('change', function() {
+                systemState.branch.autoSwitch = this.checked;
+
+                if (this.checked) {
+                    showNotification('自动支路切换已启用', 'success');
+                } else {
+                    showNotification('自动支路切换已禁用', 'info');
+                    // 重置切换计数器
+                    systemState.branch.switchCounter = 0;
+                    systemState.branch.switchDirection = '';
+                    hideBranchSwitchWarning();
+                    updateBranchSwitchCounterDisplay();
+                }
+
+                updateBranchDisplay();
+            });
+
+            // 双向自动切换开关
+            document.getElementById('enable-bidirectional-switch').addEventListener('change', function() {
+                systemState.branch.bidirectionalSwitch = this.checked;
+
+                if (this.checked) {
+                    showNotification('双向自动切换已启用', 'success');
+                } else {
+                    showNotification('双向自动切换已禁用', 'info');
+                    // 如果当前是大流量支路，重置切换计数器
+                    if (systemState.branch.metering.size === 'large') {
+                        systemState.branch.switchCounter = 0;
+                        systemState.branch.switchDirection = '';
+                        hideBranchSwitchWarning();
+                        updateBranchSwitchCounterDisplay();
+                    }
+                }
+
+                updateBranchDisplay();
+            });
+
+            // 强制切换支路按钮
+            document.getElementById('force-small-branch').addEventListener('click', function() {
+                forceBranchSwitch('small');
+            });
+
+            document.getElementById('force-large-branch').addEventListener('click', function() {
+                forceBranchSwitch('large');
+            });
+        }
+
+        // 新增：更新流量预测
+        function updateFlowPrediction() {
+            if (!systemState.prediction.isActive) return;
+
+            // 获取当前状态
+            const currentFlow = systemState.processValue;
+            const currentTime = systemState.simulationTime;
+
+            // 确定预测的阀门开度
+            let futureValve = systemState.valvePosition; // 默认使用当前阀门
+            if (systemState.prediction.mode === 'custom') {
+                futureValve = systemState.prediction.customValve;
+            }
+
+            // 计算预测
+            const prediction = processModel.predictFlow(
+                currentFlow,
+                systemState.valvePosition,
+                futureValve,
+                systemState.prediction.predictionTime,
+                0.5 // 预测步长
+            );
+
+            // 更新时间序列（相对于当前时间）
+            const predictionTimes = prediction.times.map(t => currentTime + t);
+
+            // 保存预测数据
+            systemState.prediction.data = {
+                time: predictionTimes,
+                flow: prediction.flows
+            };
+
+            // 保存预测信息
+            systemState.prediction.info = prediction.info;
+
+            // 更新预测显示
+            updatePredictionChart();
+
+            // 更新最后更新时间
+            systemState.prediction.lastUpdate = currentTime;
+        }
+
+        // 新增：更新预测图表
+        function updatePredictionChart() {
+            if (!systemState.prediction.isActive) return;
+
+            const predictionData = [];
+
+            for (let i = 0; i < systemState.prediction.data.time.length; i++) {
+                predictionData.push([
+                    systemState.prediction.data.time[i],
+                    systemState.prediction.data.flow[i]
+                ]);
+            }
+
+            flowChart.setOption({
+                series: [{
+                    name: '流量预测',
+                    data: predictionData
+                }]
+            });
+        }
+
+        // 新增：更新预测信息显示
+        function updatePredictionInfoDisplay() {
+            const info = systemState.prediction.info;
+
+            document.getElementById('prediction-steady-state').textContent =
+                Math.round(info.steadyState);
+            document.getElementById('prediction-settling-time').textContent =
+                info.settlingTime.toFixed(1);
+            document.getElementById('prediction-confidence').textContent =
+                Math.round(info.confidence);
+
+            // 更新当前模式显示
+            document.getElementById('prediction-current-mode').textContent =
+                systemState.prediction.mode === 'current' ? '当前阀门' : '自定义阀门';
+
+            let valveText = systemState.valvePosition.toFixed(0) + '%';
+            if (systemState.prediction.mode === 'custom') {
+                valveText = systemState.prediction.customValve.toFixed(0) + '%';
+            }
+            document.getElementById('prediction-valve-text').textContent = valveText;
         }
 
         // 更新趋势实验
@@ -1059,6 +2268,11 @@
             document.getElementById('valve-position-slider').value = newValvePosition;
             document.getElementById('valve-position-value').textContent = newValvePosition.toFixed(0) + '%';
             document.getElementById('valve-indicator').textContent = newValvePosition.toFixed(0) + '%';
+
+            // 如果预测正在运行，更新预测
+            if (systemState.prediction.isActive) {
+                systemState.prediction.lastUpdate = 0; // 强制更新预测
+            }
         }
 
         // 开始趋势实验
@@ -1088,12 +2302,15 @@
                     time: [],
                     setpoint: [],
                     processValue: [],
-                    valvePosition: []
+                    valvePosition: [],
+                    branchSwitches: []
                 };
                 systemState.simulationTime = 0;
 
                 flowChart.setOption({
                     series: [
+                        { data: [] },
+                        { data: [] },
                         { data: [] },
                         { data: [] },
                         { data: [] }
@@ -1153,6 +2370,11 @@
             // 如果模拟正在运行，显示通知
             if (systemState.isRunning) {
                 showNotification(`阀门开度已设置为${newPosition.toFixed(1)}% (${source})`, 'info');
+            }
+
+            // 如果预测正在运行，更新预测
+            if (systemState.prediction.isActive) {
+                systemState.prediction.lastUpdate = 0; // 强制更新预测
             }
         }
 
@@ -1308,6 +2530,12 @@
 
             // 更新性能指标
             updatePerformanceMetrics();
+
+            // 更新支路显示
+            updateBranchDisplay();
+
+            // 更新支路切换计数器显示
+            updateBranchSwitchCounterDisplay();
         }
 
         // 更新图表数据
@@ -1344,7 +2572,7 @@
             // 更新图表（使用正确的更新方法）
             flowChart.setOption({
                 xAxis: {
-                    max: Math.max(60, systemState.simulationTime)
+                    max: Math.max(90, systemState.simulationTime)
                 },
                 series: [
                     {
@@ -1359,8 +2587,12 @@
                         name: '阀门开度',
                         data: valveData
                     }
+                    // 预测曲线在单独的函数中更新
                 ]
             });
+
+            // 更新预测曲线
+            updatePredictionChart();
         }
 
         // 切换阀门锁定状态
@@ -1390,6 +2622,11 @@
             document.getElementById('time-constant-value').textContent = timeConstant.toFixed(1);
 
             showNotification(`过程响应时间已设置为${timeConstant}秒`, 'info');
+
+            // 如果预测正在运行，更新预测
+            if (systemState.prediction.isActive) {
+                systemState.prediction.lastUpdate = 0;
+            }
         }
 
         // 设置阀门特性
@@ -1406,6 +2643,11 @@
                 valveCharNames[valveType] || valveType;
 
             showNotification(`阀门特性已设置为${valveCharNames[valveType] || valveType}`, 'info');
+
+            // 如果预测正在运行，更新预测
+            if (systemState.prediction.isActive) {
+                systemState.prediction.lastUpdate = 0;
+            }
         }
 
         // 添加干扰
@@ -1427,6 +2669,11 @@
             document.getElementById('process-gain-value').textContent = (systemState.processGain / 200).toFixed(1);
 
             showNotification(`已添加过程干扰: ${disturbance.toFixed(1)}%`, 'warning');
+
+            // 如果预测正在运行，更新预测
+            if (systemState.prediction.isActive) {
+                systemState.prediction.lastUpdate = 0;
+            }
         }
 
         // 添加设定值阶跃变化
@@ -1462,6 +2709,140 @@
                 // 对于普通信息，不弹出alert以免干扰，可以在控制台查看
                 console.log(message);
             }
+        }
+
+        // 新增：绑定预测相关事件
+        function bindPredictionEvents() {
+            // 预测时长滑块
+            document.getElementById('prediction-time').addEventListener('input', function() {
+                const value = parseInt(this.value);
+                systemState.prediction.predictionTime = value;
+                document.getElementById('prediction-time-value').textContent = value;
+
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
+            });
+
+            // 预测更新频率滑块
+            document.getElementById('prediction-update-rate').addEventListener('input', function() {
+                const value = parseInt(this.value);
+                systemState.prediction.updateRate = value;
+                document.getElementById('prediction-update-value').textContent = value;
+            });
+
+            // 预测模式按钮
+            document.getElementById('prediction-current').addEventListener('click', function() {
+                systemState.prediction.mode = 'current';
+                document.getElementById('prediction-current').classList.add('active');
+                document.getElementById('prediction-custom').classList.remove('active');
+                document.getElementById('custom-valve-panel').style.display = 'none';
+                document.getElementById('prediction-mode-text').textContent = '基于当前阀门开度预测';
+
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
+            });
+
+            document.getElementById('prediction-custom').addEventListener('click', function() {
+                systemState.prediction.mode = 'custom';
+                document.getElementById('prediction-current').classList.remove('active');
+                document.getElementById('prediction-custom').classList.add('active');
+                document.getElementById('custom-valve-panel').style.display = 'flex';
+                document.getElementById('prediction-mode-text').textContent = '基于自定义阀门开度预测';
+
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
+            });
+
+            // 应用自定义阀门
+            document.getElementById('apply-custom-valve').addEventListener('click', function() {
+                const input = document.getElementById('custom-valve-input');
+                const value = parseInt(input.value);
+
+                if (!isNaN(value) && value >= 0 && value <= 100) {
+                    systemState.prediction.customValve = value;
+                    showNotification(`预测阀门开度已设置为${value}%`, 'info');
+
+                    if (systemState.prediction.isActive) {
+                        systemState.prediction.lastUpdate = 0;
+                    }
+                } else {
+                    showNotification('请输入0-100之间的有效数值', 'error');
+                }
+            });
+
+            // 开始预测
+            document.getElementById('start-prediction').addEventListener('click', function() {
+                systemState.prediction.isActive = true;
+                systemState.prediction.lastUpdate = 0;
+
+                this.disabled = true;
+                document.getElementById('stop-prediction').disabled = false;
+                document.getElementById('update-prediction-now').disabled = false;
+
+                showNotification('流量预测已开始', 'success');
+            });
+
+            // 停止预测
+            document.getElementById('stop-prediction').addEventListener('click', function() {
+                systemState.prediction.isActive = false;
+
+                this.disabled = true;
+                document.getElementById('start-prediction').disabled = false;
+                document.getElementById('update-prediction-now').disabled = true;
+
+                // 清除预测曲线
+                flowChart.setOption({
+                    series: [{
+                        name: '流量预测',
+                        data: []
+                    }]
+                });
+
+                showNotification('流量预测已停止', 'info');
+            });
+
+            // 立即更新预测
+            document.getElementById('update-prediction-now').addEventListener('click', function() {
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                    updateFlowPrediction();
+                    showNotification('预测已立即更新', 'info');
+                }
+            });
+
+            // 自动更新预测开关
+            document.getElementById('auto-update-prediction').addEventListener('change', function() {
+                if (!this.checked && systemState.prediction.isActive) {
+                    showNotification('预测将不会自动更新，需要手动点击"立即更新"按钮', 'info');
+                }
+            });
+
+            // 图表中的预测显示/隐藏按钮
+            document.getElementById('toggle-prediction').addEventListener('click', function() {
+                const currentOption = flowChart.getOption();
+                const series = currentOption.series;
+                const predictionSeries = series[3]; // 预测曲线是第4个系列
+                const isVisible = predictionSeries && predictionSeries.lineStyle && predictionSeries.lineStyle.opacity !== 0;
+
+                flowChart.setOption({
+                    series: [{
+                        name: '流量预测',
+                        lineStyle: {
+                            opacity: isVisible ? 0 : 1
+                        },
+                        itemStyle: {
+                            opacity: isVisible ? 0 : 1
+                        }
+                    }]
+                });
+
+                this.classList.toggle('btn-outline-pink');
+                this.classList.toggle('btn-pink');
+                showNotification(isVisible ? '隐藏预测曲线' : '显示预测曲线', 'info');
+            });
         }
 
         // 事件绑定
@@ -1519,7 +2900,8 @@
                     time: [],
                     setpoint: [],
                     processValue: [],
-                    valvePosition: []
+                    valvePosition: [],
+                    branchSwitches: []
                 };
 
                 systemState.simulationTime = 0;
@@ -1527,6 +2909,8 @@
                 // 更新图表
                 flowChart.setOption({
                     series: [
+                        { data: [] },
+                        { data: [] },
                         { data: [] },
                         { data: [] },
                         { data: [] }
@@ -1571,6 +2955,11 @@
 
                 // 更新流量估算
                 estimateFlow(systemState.valvePosition);
+
+                // 如果预测正在运行，更新预测
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
             });
 
             document.getElementById('time-constant').addEventListener('input', function() {
@@ -1584,6 +2973,11 @@
                     systemState.processDeadTime,
                     systemState.noiseLevel
                 );
+
+                // 如果预测正在运行，更新预测
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
             });
 
             document.getElementById('process-deadtime').addEventListener('input', function() {
@@ -1597,6 +2991,11 @@
                     systemState.processDeadTime,
                     systemState.noiseLevel
                 );
+
+                // 如果预测正在运行，更新预测
+                if (systemState.prediction.isActive) {
+                    systemState.prediction.lastUpdate = 0;
+                }
             });
 
             document.getElementById('noise-level').addEventListener('input', function() {
@@ -1759,11 +3158,7 @@
                 const isVisible = series[2].lineStyle && series[2].lineStyle.opacity !== 0;
 
                 flowChart.setOption({
-                    series: [{
-                        lineStyle: { opacity: 1 }
-                    }, {
-                        lineStyle: { opacity: 1 }
-                    }, {
+                    series: [{}, {}, {
                         lineStyle: { opacity: isVisible ? 0 : 1 }
                     }]
                 });
@@ -1778,13 +3173,16 @@
                     time: [],
                     setpoint: [],
                     processValue: [],
-                    valvePosition: []
+                    valvePosition: [],
+                    branchSwitches: []
                 };
 
                 systemState.simulationTime = 0;
 
                 flowChart.setOption({
                     series: [
+                        { data: [] },
+                        { data: [] },
                         { data: [] },
                         { data: [] },
                         { data: [] }
@@ -1823,14 +3221,22 @@
                 const data = [];
 
                 // 创建CSV格式数据
-                let csvContent = "时间(s),设定值(SP),过程值(PV),阀门开度(%)\n";
+                let csvContent = "时间(s),设定值(SP),过程值(PV),阀门开度(%),计量支路,调压支路,支路类型\n";
 
                 for (let i = 0; i < systemState.history.time.length; i++) {
+                    // 查找当前时间点的支路信息（简化处理，实际可能需要更精确的记录）
+                    let meteringBranch = systemState.branch.metering.id;
+                    let regulatingBranch = systemState.branch.regulating.id;
+                    let branchType = systemState.branch.metering.size;
+
                     const row = [
                         systemState.history.time[i].toFixed(2),
                         systemState.history.setpoint[i].toFixed(1),
                         systemState.history.processValue[i].toFixed(1),
-                        systemState.history.valvePosition[i].toFixed(1)
+                        systemState.history.valvePosition[i].toFixed(1),
+                        meteringBranch,
+                        regulatingBranch,
+                        branchType
                     ];
 
                     csvContent += row.join(",") + "\n";
@@ -1838,7 +3244,10 @@
                         time: systemState.history.time[i],
                         setpoint: systemState.history.setpoint[i],
                         processValue: systemState.history.processValue[i],
-                        valvePosition: systemState.history.valvePosition[i]
+                        valvePosition: systemState.history.valvePosition[i],
+                        meteringBranch: meteringBranch,
+                        regulatingBranch: regulatingBranch,
+                        branchType: branchType
                     });
                 }
 
@@ -1866,6 +3275,8 @@
                     processDeadTime: systemState.processDeadTime,
                     noiseLevel: systemState.noiseLevel,
                     isValveLocked: systemState.isValveLocked,
+                    // 新增：保存支路设置
+                    branch: systemState.branch,
                     saveTime: new Date().toISOString()
                 };
 
@@ -1890,6 +3301,14 @@
                         systemState.noiseLevel = settings.noiseLevel;
                         systemState.isValveLocked = settings.isValveLocked;
 
+                        // 新增：加载支路设置
+                        if (settings.branch) {
+                            systemState.branch.metering = settings.branch.metering || systemState.branch.metering;
+                            systemState.branch.regulating = settings.branch.regulating || systemState.branch.regulating;
+                            systemState.branch.autoSwitch = settings.branch.autoSwitch !== undefined ? settings.branch.autoSwitch : systemState.branch.autoSwitch;
+                            systemState.branch.bidirectionalSwitch = settings.branch.bidirectionalSwitch !== undefined ? settings.branch.bidirectionalSwitch : systemState.branch.bidirectionalSwitch;
+                        }
+
                         // 更新过程模型
                         processModel.setParameters(
                             settings.processGain,
@@ -1905,9 +3324,15 @@
                         document.getElementById('process-deadtime').value = settings.processDeadTime;
                         document.getElementById('noise-level').value = settings.noiseLevel;
                         document.getElementById('valve-lock-switch').checked = settings.isValveLocked;
+                        document.getElementById('auto-branch-switch').checked = systemState.branch.autoSwitch;
+                        document.getElementById('enable-bidirectional-switch').checked = systemState.branch.bidirectionalSwitch;
 
                         // 更新阀门特性
                         setValveCharacteristic(settings.valveType);
+
+                        // 更新支路显示
+                        updateBranchButtons();
+                        updateBranchDisplay();
 
                         updateDashboard();
 
@@ -1930,36 +3355,61 @@
    - 系统不会自动调节阀门开度
    - 专注于观察阀门开度与流量之间的关系
 
-2. 阀门控制:
+2. 新增功能：双向支路控制系统
+   - 计量支路: 1和2为小流量支路，3和4为大流量支路
+   - 调压支路: 1和2为小流量支路，3和4为大流量支路
+   - 规则: 选择大流量计量支路必须选大流量调压支路，反之亦然
+
+   - 从小流量切换到到大流量支路:
+     * 流量7000-9000m³/h: 持续30秒后切换到计量支路3和调压支路3
+     * 流量≥9000m³/h: 持续5秒后切换到计量支路3和调压支路3
+
+   - 从大流量切换到小流量支路（双向自动切换）:
+     * 流量14000-16000m³/h: 持续30秒后切换到计量支路1和调压支路1
+     * 流量≤14000m³/h: 持续5秒后切换到计量支路1和调压支路1
+     * 如果流量在30秒内升高至>16000m³/h，则重置计数器，不会提醒
+
+   - 手动选择: 可以手动选择任何支路，系统会自动匹配对应类型
+   - 双向自动切换开关: 可控制是否启用大流量到小流量的自动切换
+
+3. 新增功能：流量预测
+   - 可以预测未来30秒内的流量变化趋势
+   - 基于当前阀门开度或自定义阀门开度进行预测
+   - 预测曲线以粉色虚线显示
+   - 预测结果包括稳态值、调节时间和置信度
+
+4. 阀门控制:
    - 使用滑块或按钮设置阀门开度 (0-100%)
    - 预设按钮: 25%, 50%, 75%, 100%
    - 全开/全关按钮
    - ±5%微调按钮
    - 直接输入数值设置
 
-3. 趋势观察实验（推荐）:
+5. 趋势观察实验（推荐）:
    - 阶跃响应: 观察阀门突变时的流量变化
    - 斜坡响应: 观察阀门渐变时的流量变化
    - 正弦波动: 观察周期性变化的流量响应
    - 随机波动: 观察随机变化的流量响应
 
-4. 过程参数调整:
+6. 过程参数调整:
    - 过程增益: 影响阀门开度对流量的放大倍数
    - 时间常数: 影响流量变化的速度（响应速度）
    - 纯滞后: 阀门动作到流量开始变化的时间
    - 噪声水平: 流量测量值的随机波动
 
-5. 操作建议:
+7. 操作建议:
    a. 点击"开始模拟"按钮启动系统
-   b. 使用趋势实验观察不同阀门变化模式下的流量响应
-   c. 调整过程参数，观察参数对流量趋势的影响
-   d. 手动改变阀门开度，观察流量如何响应
+   b. 设置阀门开度，观察流量变化
+   c. 使用"开始预测"按钮开启流量预测功能
+   d. 观察双向支路自动切换功能
+   e. 使用趋势实验观察不同阀门变化模式下的流量响应
+   f. 调整过程参数，观察参数对流量趋势的影响
 
-6. 流量估算:
+8. 流量估算:
    - 输入阀门开度，估算对应的稳态流量
    - 不考虑过程动态和噪声
 
-7. 数据操作:
+9. 数据操作:
    - 导出CSV: 将历史数据导出为CSV文件
    - 保存设置: 将当前设置保存到浏览器本地存储
    - 加载设置: 从本地存储加载之前保存的设置
@@ -1967,6 +3417,12 @@
 
                 alert(helpText);
             });
+
+            // 新增：绑定预测相关事件
+            bindPredictionEvents();
+
+            // 新增：绑定支路相关事件
+            bindBranchEvents();
         }
 
         // 更新时间显示
@@ -1986,6 +3442,10 @@
 
             // 初始更新
             updateDashboard();
+
+            // 更新支路显示
+            updateBranchDisplay();
+            updateBranchButtons();
 
             // 估算初始流量
             estimateFlow(systemState.valvePosition);
@@ -2007,8 +3467,13 @@
 
             // 显示欢迎信息
             console.log('流量控制器模拟器已初始化');
+            console.log('新增：双向支路控制系统已加载');
+            console.log('新增：流量预测功能已加载');
             console.log('阀门开度已锁定，完全由您手动控制，设置后不会自动变化');
             console.log('建议使用"趋势观察实验"功能观察流量变化趋势');
+            console.log('新增：双向支路自动切换功能已启用');
+            console.log('注意：从小流量切换到大流量条件：7000-9000持续30秒，≥9000持续5秒');
+            console.log('注意：从大流量切换到小流量条件：14000-16000持续30秒，≤14000持续5秒');
         });
     </script>
 </body>
