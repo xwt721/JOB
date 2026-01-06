@@ -3221,19 +3221,47 @@
                 const data = [];
 
                 // 创建CSV格式数据
-                let csvContent = "时间(s),设定值(SP),过程值(PV),阀门开度(%),计量支路,调压支路,支路类型\n";
+                let csvContent = "时间(s),设定值(SP),过程值(PV),阀门开度(%),预测流量,预测可用性,计量支路,调压支路,支路类型\n";
 
+                // 首先导出历史数据
                 for (let i = 0; i < systemState.history.time.length; i++) {
-                    // 查找当前时间点的支路信息（简化处理，实际可能需要更精确的记录）
+                    // 查找当前时间点的支路信息
                     let meteringBranch = systemState.branch.metering.id;
                     let regulatingBranch = systemState.branch.regulating.id;
                     let branchType = systemState.branch.metering.size;
+
+                    // 查找是否有对应的预测值
+                    let predictionValue = "--";
+                    let predictionAvailable = "否";
+
+                    // 只有在预测激活且预测数据存在时才查找预测值
+                    if (systemState.prediction.isActive && systemState.prediction.data.time.length > 0) {
+                        // 查找最接近当前时间的预测点
+                        const currentTime = systemState.history.time[i];
+                        let closestIndex = -1;
+                        let closestDiff = Infinity;
+
+                        for (let j = 0; j < systemState.prediction.data.time.length; j++) {
+                            const diff = Math.abs(systemState.prediction.data.time[j] - currentTime);
+                            if (diff < closestDiff && diff < 0.6) { // 在0.6秒范围内匹配
+                                closestDiff = diff;
+                                closestIndex = j;
+                            }
+                        }
+
+                        if (closestIndex >= 0) {
+                            predictionValue = systemState.prediction.data.flow[closestIndex].toFixed(1);
+                            predictionAvailable = "是";
+                        }
+                    }
 
                     const row = [
                         systemState.history.time[i].toFixed(2),
                         systemState.history.setpoint[i].toFixed(1),
                         systemState.history.processValue[i].toFixed(1),
                         systemState.history.valvePosition[i].toFixed(1),
+                        predictionValue,
+                        predictionAvailable,
                         meteringBranch,
                         regulatingBranch,
                         branchType
@@ -3245,104 +3273,105 @@
                         setpoint: systemState.history.setpoint[i],
                         processValue: systemState.history.processValue[i],
                         valvePosition: systemState.history.valvePosition[i],
+                        predictionValue: predictionValue,
+                        predictionAvailable: predictionAvailable,
                         meteringBranch: meteringBranch,
                         regulatingBranch: regulatingBranch,
                         branchType: branchType
                     });
                 }
 
+                // 如果预测正在运行，添加预测数据统计信息作为注释
+                if (systemState.prediction.isActive && systemState.prediction.data.time.length > 0) {
+                    csvContent += "\n# 预测统计信息\n";
+                    csvContent += "# 预测起始时间(s)," + (systemState.prediction.data.time[0] - systemState.prediction.predictionTime).toFixed(2) + "\n";
+                    csvContent += "# 预测模式," + (systemState.prediction.mode === 'current' ? '当前阀门' : '自定义阀门') + "\n";
+                    csvContent += "# 预测阀门开度(%)" + (systemState.prediction.mode === 'current' ? systemState.valvePosition : systemState.prediction.customValve) + "\n";
+                    csvContent += "# 预测稳态值(m³/h)," + Math.round(systemState.prediction.info.steadyState) + "\n";
+                    csvContent += "# 预测调节时间(s)," + systemState.prediction.info.settlingTime.toFixed(1) + "\n";
+                    csvContent += "# 预测置信度(%)," + Math.round(systemState.prediction.info.confidence) + "\n";
+
+                    // 添加详细的预测数据（作为新部分）
+                    csvContent += "\n# 预测详细数据\n";
+                    csvContent += "预测时间(s),预测流量(m³/h),阀门开度(%),预测模式\n";
+
+                    for (let i = 0; i < systemState.prediction.data.time.length; i++) {
+                        const predictionRow = [
+                            systemState.prediction.data.time[i].toFixed(2),
+                            systemState.prediction.data.flow[i].toFixed(1),
+                            (systemState.prediction.mode === 'current' ? systemState.valvePosition : systemState.prediction.customValve).toFixed(1),
+                            systemState.prediction.mode === 'current' ? '当前阀门' : '自定义阀门'
+                        ];
+
+                        csvContent += predictionRow.join(",") + "\n";
+                    }
+                }
+
+                // 添加支路切换历史信息
+                if (systemState.history.branchSwitches.length > 0) {
+                    csvContent += "\n# 支路切换历史\n";
+                    csvContent += "切换时间(s),切换方向,源支路(计量/调压/类型),目标支路(计量/调压/类型),切换前流量(m³/h)\n";
+
+                    // 为每个切换点查找对应的流量值
+                    for (let i = 0; i < systemState.history.branchSwitches.length; i++) {
+                        const switchEvent = systemState.history.branchSwitches[i];
+
+                        // 查找切换时的流量值
+                        let flowAtSwitch = "--";
+                        for (let j = 0; j < systemState.history.time.length; j++) {
+                            if (Math.abs(systemState.history.time[j] - switchEvent.time) < 0.1) {
+                                flowAtSwitch = systemState.history.processValue[j].toFixed(1);
+                                break;
+                            }
+                        }
+
+                        const switchRow = [
+                            switchEvent.time.toFixed(2),
+                            switchEvent.direction === 'small_to_large' ? '小流量→大流量' : '大流量→小流量',
+                            `${switchEvent.from.metering}/${switchEvent.from.regulating}/${switchEvent.from.size}`,
+                            `${switchEvent.to.metering}/${switchEvent.to.regulating}/${switchEvent.to.size}`,
+                            flowAtSwitch
+                        ];
+
+                        csvContent += switchRow.join(",") + "\n";
+                    }
+                }
+
+                // 添加系统状态信息
+                csvContent += "\n# 系统状态摘要\n";
+                csvContent += "导出时间," + new Date().toLocaleString() + "\n";
+                csvContent += "仿真运行时间(s)," + systemState.simulationTime.toFixed(2) + "\n";
+                csvContent += "当前阀门开度(%)," + systemState.valvePosition.toFixed(1) + "\n";
+                csvContent += "当前设定值(m³/h)," + systemState.setpoint.toFixed(1) + "\n";
+                csvContent += "当前流量(m³/h)," + systemState.processValue.toFixed(1) + "\n";
+                csvContent += "阀门特性," + systemState.valveType + "\n";
+                csvContent += "过程增益," + (systemState.processGain / 200).toFixed(2) + "\n";
+                csvContent += "时间常数(s)," + systemState.timeConstant.toFixed(2) + "\n";
+                csvContent += "纯滞后(s)," + systemState.processDeadTime.toFixed(2) + "\n";
+                csvContent += "噪声水平(%)," + systemState.noiseLevel.toFixed(2) + "\n";
+                csvContent += "自动支路切换," + (systemState.branch.autoSwitch ? "启用" : "禁用") + "\n";
+                csvContent += "双向自动切换," + (systemState.branch.bidirectionalSwitch ? "启用" : "禁用") + "\n";
+                csvContent += "当前计量支路," + systemState.branch.metering.id + "(" + systemState.branch.metering.size + ")\n";
+                csvContent += "当前调压支路," + systemState.branch.regulating.id + "(" + systemState.branch.regulating.size + ")\n";
+                csvContent += "预测状态," + (systemState.prediction.isActive ? "激活" : "未激活") + "\n";
+                csvContent += "预测模式," + (systemState.prediction.mode === 'current' ? '当前阀门' : '自定义阀门') + "\n";
+                if (systemState.prediction.isActive) {
+                    csvContent += "预测阀门开度(%)," + (systemState.prediction.mode === 'current' ? systemState.valvePosition : systemState.prediction.customValve) + "\n";
+                    csvContent += "预测时长(s)," + systemState.prediction.predictionTime + "\n";
+                    csvContent += "预测更新频率(s)," + systemState.prediction.updateRate + "\n";
+                }
+
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.setAttribute('href', url);
-                link.setAttribute('download', `flow_simulator_data_${new Date().toISOString().slice(0,10)}.csv`);
+                link.setAttribute('download', `flow_simulator_data_${new Date().toISOString().slice(0,10)}_${new Date().getHours()}${new Date().getMinutes()}${new Date().getSeconds()}.csv`);
                 link.style.visibility = 'hidden';
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
 
-                showNotification('数据已导出为CSV文件', 'success');
-            });
-
-            // 保存设置
-            document.getElementById('save-settings').addEventListener('click', function() {
-                const settings = {
-                    valvePosition: systemState.valvePosition,
-                    setpoint: systemState.setpoint,
-                    valveType: systemState.valveType,
-                    timeConstant: systemState.timeConstant,
-                    processGain: systemState.processGain,
-                    processDeadTime: systemState.processDeadTime,
-                    noiseLevel: systemState.noiseLevel,
-                    isValveLocked: systemState.isValveLocked,
-                    // 新增：保存支路设置
-                    branch: systemState.branch,
-                    saveTime: new Date().toISOString()
-                };
-
-                localStorage.setItem('flowSimulatorSettings', JSON.stringify(settings));
-                showNotification('当前设置已保存到本地存储', 'success');
-            });
-
-            // 加载设置
-            document.getElementById('load-settings').addEventListener('click', function() {
-                const savedSettings = localStorage.getItem('flowSimulatorSettings');
-                if (savedSettings) {
-                    try {
-                        const settings = JSON.parse(savedSettings);
-
-                        // 应用设置
-                        setValvePosition(settings.valvePosition, '加载设置');
-                        systemState.setpoint = settings.setpoint;
-                        systemState.valveType = settings.valveType;
-                        systemState.timeConstant = settings.timeConstant;
-                        systemState.processGain = settings.processGain;
-                        systemState.processDeadTime = settings.processDeadTime;
-                        systemState.noiseLevel = settings.noiseLevel;
-                        systemState.isValveLocked = settings.isValveLocked;
-
-                        // 新增：加载支路设置
-                        if (settings.branch) {
-                            systemState.branch.metering = settings.branch.metering || systemState.branch.metering;
-                            systemState.branch.regulating = settings.branch.regulating || systemState.branch.regulating;
-                            systemState.branch.autoSwitch = settings.branch.autoSwitch !== undefined ? settings.branch.autoSwitch : systemState.branch.autoSwitch;
-                            systemState.branch.bidirectionalSwitch = settings.branch.bidirectionalSwitch !== undefined ? settings.branch.bidirectionalSwitch : systemState.branch.bidirectionalSwitch;
-                        }
-
-                        // 更新过程模型
-                        processModel.setParameters(
-                            settings.processGain,
-                            settings.timeConstant,
-                            settings.processDeadTime,
-                            settings.noiseLevel
-                        );
-
-                        // 更新显示
-                        document.getElementById('setpoint-slider').value = settings.setpoint;
-                        document.getElementById('time-constant').value = settings.timeConstant;
-                        document.getElementById('process-gain').value = settings.processGain / 200;
-                        document.getElementById('process-deadtime').value = settings.processDeadTime;
-                        document.getElementById('noise-level').value = settings.noiseLevel;
-                        document.getElementById('valve-lock-switch').checked = settings.isValveLocked;
-                        document.getElementById('auto-branch-switch').checked = systemState.branch.autoSwitch;
-                        document.getElementById('enable-bidirectional-switch').checked = systemState.branch.bidirectionalSwitch;
-
-                        // 更新阀门特性
-                        setValveCharacteristic(settings.valveType);
-
-                        // 更新支路显示
-                        updateBranchButtons();
-                        updateBranchDisplay();
-
-                        updateDashboard();
-
-                        showNotification('设置已从本地存储加载', 'success');
-                    } catch (e) {
-                        showNotification('加载设置失败: ' + e.message, 'error');
-                    }
-                } else {
-                    showNotification('没有找到保存的设置', 'warning');
-                }
+                showNotification('数据已导出为CSV文件（包含预测值）', 'success');
             });
 
             // 帮助按钮
