@@ -34,6 +34,11 @@
             padding: 20px;
         }
 
+        .dashboard-shell {
+            width: min(100%, 1800px);
+            margin: 0 auto;
+        }
+
         .dashboard-header {
             background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%);
             color: white;
@@ -296,6 +301,94 @@
             100% { opacity: 1; }
         }
 
+        body.capture-layout {
+            padding: 12px;
+            font-size: 18px;
+        }
+
+        body.capture-layout .dashboard-shell {
+            max-width: 1180px;
+        }
+
+        body.capture-layout .row > [class^="col-"],
+        body.capture-layout .row > [class*=" col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        body.capture-layout .dashboard-header .text-end {
+            text-align: left !important;
+            margin-top: 12px;
+        }
+
+        body.capture-layout .btn-group,
+        body.capture-layout .btn-toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        body.capture-layout .btn-toolbar > .btn-group,
+        body.capture-layout .btn-toolbar > .form-check,
+        body.capture-layout .btn-toolbar > .btn,
+        body.capture-layout .btn-group > .btn,
+        body.capture-layout .btn-group > .btn-group {
+            width: 100%;
+            margin-right: 0 !important;
+        }
+
+        body.capture-layout .btn-group > .btn,
+        body.capture-layout .btn-group > .btn-group > .btn,
+        body.capture-layout .btn-toolbar > .btn-group > .btn {
+            border-radius: 0.375rem !important;
+            white-space: normal;
+        }
+
+        body.capture-layout .d-flex.gap-2,
+        body.capture-layout .d-flex.justify-content-between,
+        body.capture-layout .d-flex.justify-content-between.align-items-center {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 12px;
+        }
+
+        body.capture-layout .d-flex.gap-2 > *,
+        body.capture-layout .d-flex.justify-content-between > *,
+        body.capture-layout .d-flex.justify-content-between.align-items-center > * {
+            width: 100%;
+        }
+
+        body.capture-layout .d-flex.justify-content-between .btn-group + .btn,
+        body.capture-layout .d-flex.justify-content-between.align-items-center .btn-group + .btn {
+            width: 100%;
+            margin-left: 0 !important;
+            margin-top: 10px;
+        }
+
+        body.capture-layout .status-card,
+        body.capture-layout .chart-container,
+        body.capture-layout .dashboard-header {
+            padding: 24px;
+        }
+
+        body.capture-layout .chart-container {
+            height: auto;
+        }
+
+        body.capture-layout #flow-chart {
+            height: 520px !important;
+        }
+
+        body.capture-layout .flow-value {
+            font-size: 3rem;
+        }
+
+        body.capture-layout .valve-indicator {
+            width: 120px;
+            height: 120px;
+            font-size: 2.2rem;
+        }
+
         @media (max-width: 1200px) {
             body {
                 padding: 12px;
@@ -353,7 +446,7 @@
 </head>
 <body>
     <!-- 主仪表盘容器 -->
-    <div class="container-fluid">
+    <div class="container-fluid dashboard-shell">
         <!-- 顶部标题栏 -->
         <div class="dashboard-header">
             <div class="row align-items-center">
@@ -1396,6 +1489,30 @@
 
         // 初始化ECharts图表 - 修改以包含预测曲线和支路切换标记
         let flowChart = null;
+        const layoutState = {
+            baseDevicePixelRatio: window.devicePixelRatio || 1
+        };
+
+        function updateCaptureLayout() {
+            const currentDevicePixelRatio = window.devicePixelRatio || layoutState.baseDevicePixelRatio;
+            const zoomRatio = currentDevicePixelRatio / layoutState.baseDevicePixelRatio;
+            const isZoomedOut = zoomRatio < 0.9;
+            const isNarrowWindow = window.innerWidth <= 1700;
+            const useCaptureLayout = isNarrowWindow || isZoomedOut;
+
+            document.body.classList.toggle('capture-layout', useCaptureLayout);
+
+            if (isZoomedOut) {
+                const compensationZoom = Math.min(1.35, 1 / Math.max(zoomRatio, 0.01));
+                document.body.style.zoom = compensationZoom.toFixed(2);
+            } else {
+                document.body.style.zoom = '';
+            }
+
+            if (flowChart) {
+                window.requestAnimationFrame(() => flowChart.resize());
+            }
+        }
 
         function initChart() {
             const chartDom = document.getElementById('flow-chart');
@@ -3511,6 +3628,8 @@
 
         // 页面加载完成后初始化
         document.addEventListener('DOMContentLoaded', function() {
+            updateCaptureLayout();
+
             // 初始化图表
             initChart();
 
@@ -3541,6 +3660,11 @@
             // 启动时钟
             setInterval(updateClock, 1000);
             updateClock();
+
+            window.addEventListener('resize', updateCaptureLayout);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', updateCaptureLayout);
+            }
 
             // 显示欢迎信息
             console.log('流量控制器模拟器已初始化');
